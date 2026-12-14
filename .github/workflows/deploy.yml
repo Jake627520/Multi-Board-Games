@@ -43,12 +43,28 @@ jobs:
         run: npm run build
 
       # 部署前的最後一道：e2e 是唯一會走完整條使用者路徑的測試。
-      # 它先前從未在任何 workflow 跑過，等於這條路徑從沒被自動驗證過。
+      #
+      # WebKit 每個 Ubuntu 版本是不同的 zip（webkit-ubuntu-24.04.zip /
+      # webkit-ubuntu-26.04.zip），解壓後目錄名卻都是 webkit-<revision>。
+      # runner.os 只有 Linux，24.04 存下的快取在 26.04 上會命中，install
+      # 看到目錄已存在就略過下載。24.04 的 MiniBrowser 要 libicudata.so.74，
+      # 26.04 只有 libicu78，webkit 於是全部啟動失敗。不要加 restore-keys：
+      # 前綴比對會把不相容的瀏覽器拉回來。
+      - name: Read Ubuntu release
+        id: os-release
+        run: |
+          . /etc/os-release
+          if [ -z "${VERSION_ID}" ]; then
+            echo "VERSION_ID is empty; refusing a Playwright cache key that omits the Ubuntu release" >&2
+            exit 1
+          fi
+          echo "version_id=${VERSION_ID}" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ steps.os-release.outputs.version_id }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium webkit
