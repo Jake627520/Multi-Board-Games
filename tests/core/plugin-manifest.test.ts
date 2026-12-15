@@ -9,6 +9,7 @@ import {
 } from "../../src/core/plugin/manifest";
 import { banqiManifest } from "../../src/games/banqi/manifest";
 import { gomokuManifest } from "../../src/games/gomoku/manifest";
+import { reversiManifest } from "../../src/games/reversi/manifest";
 import { xiangqiManifest } from "../../src/games/xiangqi/manifest";
 import { CURRENT_BOARD_CAPABILITIES } from "../../src/games/plugin-meta";
 
@@ -53,11 +54,14 @@ describe("Plugin manifest validation", () => {
     expect(() => validateManifest(input)).toThrow(PluginManifestError);
   });
 
-  it("describes the three current games without claiming hints", () => {
+  it("describes the current games without claiming hints", () => {
     expect(xiangqiManifest.runtime).toBe("turn-based");
     expect(gomokuManifest.runtime).toBe("turn-based");
     expect(banqiManifest.runtime).toBe("hidden-info");
-    for (const manifest of [xiangqiManifest, gomokuManifest, banqiManifest]) {
+    expect(reversiManifest.runtime).toBe("turn-based");
+    expect(reversiManifest.name).toBe("黑白棋");
+    expect(reversiManifest.boardSize).toBe("8 × 8");
+    for (const manifest of [xiangqiManifest, gomokuManifest, banqiManifest, reversiManifest]) {
       expect(() => validateManifest(manifest)).not.toThrow();
       expect(manifest.version).toBe("0.6.0");
       expect(manifest.category).toBe("board");

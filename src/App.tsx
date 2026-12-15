@@ -12,7 +12,7 @@ import type { GameMode } from "./ui/components/GameModeSelector";
 import { loadPlayableGame } from "./ui/load-playable-game";
 
 export interface AppProps {
-  /** 測試可注入失敗的插件。正式進入點不傳，使用三款現有棋。 */
+  /** 測試可注入失敗的插件。正式進入點不傳，使用目前註冊的棋。 */
   readonly pluginRegistry?: PluginRegistry;
 }
 

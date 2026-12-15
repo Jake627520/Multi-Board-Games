@@ -183,10 +183,10 @@ interface PluginManifest extends GamePresentation {
 
 `puzzle` and `realtime` are legal manifest values. This slice does not implement their game loops and does not register placeholder games. Only `turn-based` and `hidden-info` can be loaded.
 
-- A turn-based runtime is `{ kind: "turn-based", engine }`. Xiangqi and Gomoku use it. `engine` is the existing `GameEngine`.
+- A turn-based runtime is `{ kind: "turn-based", engine }`. Xiangqi, Gomoku, and Reversi use it. `engine` is the existing `GameEngine`.
 - A hidden-info runtime is `{ kind: "hidden-info", engine, observe }`. Banqi uses it. `observe(state, context)` returns `engine.projectView(state, context)` and rejects a result that is the authoritative state object. It does not make localStorage saves confidential.
 
-The three current games declare capabilities `singlePlayer`, `localMultiplayer`, `ai`, `save`, `replay`, `undo`, and `offline`. `offline` means play does not need a game server. `hints` is a legal capability name and is not declared, because the platform has no hint feature.
+The four current games declare capabilities `singlePlayer`, `localMultiplayer`, `ai`, `save`, `replay`, `undo`, and `offline`. `offline` means play does not need a game server. `hints` is a legal capability name and is not declared, because the platform has no hint feature.
 
 ### 6.1 Load lifecycle
 
@@ -199,7 +199,7 @@ This is same-thread error handling. It is not a sandbox: a plugin still runs wit
 Home cards and the game switcher read manifests, so they do not import the engines. Engines and boards are loaded with dynamic `import()`.
 
 #### Scenario: One game fails to load
-- **Given** the hub lists xiangqi, gomoku, and banqi
+- **Given** the hub lists xiangqi, gomoku, banqi, and reversi
 - **When** gomoku's loader rejects and the user opens gomoku
 - **Then** the shell shows an error naming gomoku
 - **And** the home screen and xiangqi remain usable

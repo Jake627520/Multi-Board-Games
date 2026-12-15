@@ -14,12 +14,12 @@ import { waitForBoard } from "./wait-for-board";
  */
 const resumeButton = () => screen.queryByTestId("resume-last-game");
 
-async function enter(gameId: "xiangqi" | "gomoku" | "banqi"): Promise<void> {
+async function enter(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi"): Promise<void> {
   fireEvent.click(screen.getByTestId(`play-pvp-${gameId}`));
   await waitForBoard(gameId);
 }
 
-async function resume(gameId: "xiangqi" | "gomoku" | "banqi"): Promise<void> {
+async function resume(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi"): Promise<void> {
   const button = resumeButton();
   if (!button) throw new Error("expected resume button");
   fireEvent.click(button);
@@ -76,7 +76,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     ).toBeTruthy();
   });
 
-  it("三種棋都一樣：走一步 → 回首頁 → 繼續 → 步數還原", async () => {
+  it("每一款棋都一樣：走一步 → 回首頁 → 繼續 → 步數還原", async () => {
     render(createElement(App));
     const plays: Record<string, () => void> = {
       xiangqi: () => {
@@ -85,8 +85,9 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
       },
       gomoku: () => clickCell(7, 7),
       banqi: () => clickCell(0, 0),
+      reversi: () => clickCell(3, 2),
     };
-    for (const id of ["xiangqi", "gomoku", "banqi"] as const) {
+    for (const id of ["xiangqi", "gomoku", "banqi", "reversi"] as const) {
       // 回首頁選棋種（上一輪已回到首頁）；本輪結束後 lastGame 會是這個棋種
       await enter(id);
       plays[id]();

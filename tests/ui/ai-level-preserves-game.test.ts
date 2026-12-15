@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { XiangqiBoard } from "../../src/ui/XiangqiBoard";
 import { GomokuBoard } from "../../src/ui/components/GomokuBoard";
 import { BanqiBoard } from "../../src/ui/components/BanqiBoard";
+import { ReversiBoard } from "../../src/ui/components/ReversiBoard";
 import { clickCell, getCell, renderedMoveCount } from "./board-persistence-helpers";
 
 /**
@@ -70,5 +71,15 @@ describe("切換 AI 難度：保留對局，三種棋一致", () => {
 
     expect(renderedMoveCount()).toBe(before);
     expect(getCell(0, 0).textContent).toBe(revealedBefore);
+  });
+
+  it("黑白棋：換難度後棋譜仍在", async () => {
+    render(createElement(ReversiBoard));
+    await enterPveMoveAndWaitForAi(() => clickCell(3, 2));
+    const before = renderedMoveCount();
+    expect(before).toBeGreaterThan(0);
+
+    fireEvent.click(levelButton("2"));
+    expect(renderedMoveCount()).toBe(before);
   });
 });

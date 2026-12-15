@@ -46,7 +46,8 @@ button, select { font: inherit; }
 button,
 .xiangqi-board,
 .gomoku-board,
-.banqi-board {
+.banqi-board,
+.reversi-board {
   touch-action: manipulation;
 }
 
@@ -79,7 +80,8 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
    不做動畫。用 box-shadow 而非 outline：outline 已被 focus ring（格子）、選取（.piece）、
    五連（.stone.winning）佔用，互不干擾。不新增顏色字面值，只用 :root 既有 token。 */
 .cell.last-move,
-.gomoku-cell.last-move {
+.gomoku-cell.last-move,
+.reversi-cell.last-move {
   background: var(--gold-soft);
   box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 5px var(--gold-deep);
 }
@@ -177,6 +179,50 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 .stone.preview {
   opacity: .5;
   pointer-events: none;
+}
+
+/* Reversi：8×8 方格。顏色只用既有 token，棋子沿用 .stone。 */
+.reversi-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1 / 1;
+  background: var(--wood);
+  border: 3px solid var(--wood-line);
+  border-radius: 6px;
+  overflow: hidden;
+  max-width: 640px;
+}
+
+.reversi-cell {
+  position: relative;
+  border: 1px solid var(--wood-line);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.reversi-cell:disabled {
+  cursor: default;
+}
+
+.reversi-cell.legal::after {
+  content: "";
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--jade);
+  opacity: 0.7;
+  z-index: 1;
+}
+
+.reversi-score {
+  margin: 0 0 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 /* 觸控確認列：預覽座標 + 一個 ≥44×44 的「落子」大按鈕，取代 20px 棋盤格作為確認的點擊目標 */
@@ -298,7 +344,8 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
      一排。手動捲動仍可能短暫貼近，但不影響操作。 */
   .xiangqi-board,
   .gomoku-board,
-  .banqi-board {
+  .banqi-board,
+  .reversi-board {
     scroll-margin-bottom: 140px;
   }
 
@@ -924,6 +971,31 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 .thumb-star-3 { left: 28%; top: 71%; }
 .thumb-star-4 { left: 72%; top: 71%; }
 
+.thumb-reversi {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 2px;
+  padding: 8px;
+  background-image:
+    repeating-linear-gradient(to right, var(--wood-line) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(to bottom, var(--wood-line) 0 1px, transparent 1px 12.5%);
+  background-position: 6% 8%;
+  background-size: 88% 84%;
+  background-repeat: no-repeat;
+}
+.thumb-disc {
+  width: 70%;
+  height: 70%;
+  margin: auto;
+  border-radius: 50%;
+  grid-row: 4;
+}
+.thumb-reversi .thumb-disc:nth-child(1) { grid-column: 4; background: var(--disc); }
+.thumb-reversi .thumb-disc:nth-child(2) { grid-column: 5; background: var(--piece-ink); }
+.thumb-reversi .thumb-disc:nth-child(3) { grid-row: 5; grid-column: 4; background: var(--piece-ink); }
+.thumb-reversi .thumb-disc:nth-child(4) { grid-row: 5; grid-column: 5; background: var(--disc); }
+
 .thumb-banqi {
   display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(4, 1fr);
   gap: 3px; padding: 6px;
@@ -954,7 +1026,8 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 /* ===== 鍵盤焦點指示（WCAG 2.4.7） ===== */
 .cell:focus-visible,
 .gomoku-cell:focus-visible,
-.banqi-cell:focus-visible {
+.banqi-cell:focus-visible,
+.reversi-cell:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: -2px;
   z-index: 5;

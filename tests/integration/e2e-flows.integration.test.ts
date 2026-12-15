@@ -119,29 +119,34 @@ describe("E2E Core Flows A through E Integration Suite", () => {
   it("executes Flow E: game switcher lifecycle and absolute session isolation", () => {
     const registry = createGameRegistry();
     const games = registry.list();
-    expect(games.map((g) => g.id)).toEqual(["xiangqi", "gomoku", "banqi"]);
+    expect(games.map((g) => g.id)).toEqual(["xiangqi", "gomoku", "banqi", "reversi"]);
 
     // Instantiate each via registry
     const xEngine = registry.get("xiangqi")!;
     const gEngine = registry.get("gomoku")!;
     const bEngine = registry.get("banqi")!;
+    const rEngine = registry.get("reversi")!;
 
     const xSession = new GameSession(xEngine);
     const gSession = new GameSession(gEngine);
     const bSession = new GameSession(bEngine);
+    const rSession = new GameSession(rEngine);
 
     xSession.move({ from: { row: 7, col: 1 }, to: { row: 7, col: 4 } });
     gSession.move({ row: 7, col: 7 });
     bSession.move({ type: "flip", pos: { row: 0, col: 0 } });
+    rSession.move({ type: "place", row: 3, col: 2 });
 
     expect(xSession.getCurrentPlayer()).toBe("black");
     expect(gSession.getCurrentPlayer()).toBe("white");
     expect(bSession.getHistory()).toHaveLength(1);
+    expect(rSession.getHistory()).toHaveLength(1);
 
     // Ensure resetting one game has zero effect on other games
     xSession.reset();
     expect(xSession.getHistory()).toHaveLength(0);
     expect(gSession.getHistory()).toHaveLength(1);
     expect(bSession.getHistory()).toHaveLength(1);
+    expect(rSession.getHistory()).toHaveLength(1);
   });
 });

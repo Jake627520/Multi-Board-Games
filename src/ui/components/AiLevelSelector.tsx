@@ -7,7 +7,7 @@ export interface AiLevelLabels {
 }
 
 /**
- * 三種棋的兩個 AI 都是難度階梯。預設的括號描述（啟發式／Minimax）只適用於
+ * 每款棋的兩個 AI 都是難度階梯。預設的括號描述（啟發式／Minimax）只適用於
  * 象棋與五子棋；暗棋的 Level 2 是貪婪而非搜尋，所以它傳自己的描述進來
  * （見 BanqiBoard）。
  */

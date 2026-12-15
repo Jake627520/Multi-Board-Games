@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createXiangqiEngine } from "../../src/games/xiangqi/engine";
 import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
+import { createReversiEngine } from "../../src/games/reversi/engine";
 import type { GameEngine } from "../../src/core/game/types";
 
 /**
  * 驗收條件 #2：往返性質測試。
- * 三種棋各產生至少 200 個隨機局面（固定種子、可重現），驗證：
+ * 每一款棋各產生至少 200 個隨機局面（固定種子、可重現），驗證：
  *   1. deserialize(serialize(s)) 與 s 深度相等
  *   2. serialize(deserialize(serialize(s))) === serialize(s)（canonical、穩定）
  *
@@ -78,6 +79,12 @@ describe("Compact serialization round-trip (property-based, seeded)", () => {
   it("Gomoku: 200 random states round-trip losslessly and canonically", () => {
     const engine = createGomokuEngine();
     const states = randomStates(engine, 200, 2_000_000, 60);
+    assertRoundTrip(engine, states);
+  }, 20_000);
+
+  it("Reversi: 200 random states round-trip losslessly and canonically", () => {
+    const engine = createReversiEngine();
+    const states = randomStates(engine, 200, 4_000_000, 70);
     assertRoundTrip(engine, states);
   }, 20_000);
 

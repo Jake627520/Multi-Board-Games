@@ -3,9 +3,9 @@ import { test, expect, type Page } from "@playwright/test";
 /**
  * 首頁每張卡的兩個對手入口。手機（390px）上要：
  * 1. 一眼看得到「對戰電腦」，且觸控目標 >= 44px；
- * 2. 首頁與三種棋盤都不出現橫向捲動。
+ * 2. 首頁與各棋盤都不出現橫向捲動。
  */
-const GAMES = ["xiangqi", "gomoku", "banqi"] as const;
+const GAMES = ["xiangqi", "gomoku", "banqi", "reversi"] as const;
 
 async function hasHorizontalScroll(page: Page): Promise<boolean> {
   return page.evaluate(
@@ -16,7 +16,7 @@ async function hasHorizontalScroll(page: Page): Promise<boolean> {
 test.describe("首頁對手入口 @ 手機 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("首頁：三張卡的兩個入口都可見、>= 44px、無橫向捲動", async ({ page }) => {
+  test("首頁：每張卡的兩個入口都可見、>= 44px、無橫向捲動", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("game-home")).toBeVisible();
     for (const id of GAMES) {

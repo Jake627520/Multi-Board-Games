@@ -4,7 +4,7 @@ const seenDialogs: string[] = [];
 
 test.describe("E2E Platform User Flows A through E", () => {
   test.beforeEach(async ({ page }) => {
-    // 首頁現在是三張遊戲卡；各 Flow 從首頁進入象棋後再照原本流程跑。
+    // 首頁現在是四張遊戲卡；各 Flow 從首頁進入象棋後再照原本流程跑。
     // 對局中切換遊戲會跳確認，這裡一律同意（Flow E 會實際觸發）。
     // 一律同意會讓「不該出現的確認」變成測試盲區——先前對局結束後離開會跳
     // 不實警告，兩層測試都抓不到就是因為這一行。改成記錄下來，個別 flow
@@ -19,11 +19,12 @@ test.describe("E2E Platform User Flows A through E", () => {
     await expect(page.getByTestId("xiangqi-board")).toBeVisible();
   });
 
-  test("Flow 0: 首頁三張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
+  test("Flow 0: 首頁四張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
     await page.getByTestId("back-to-home").click();
     await expect(page.getByTestId("game-home")).toBeVisible();
-    await expect(page.locator(".game-card")).toHaveCount(3);
+    await expect(page.locator(".game-card")).toHaveCount(4);
     await expect(page.getByTestId("game-card-banqi")).toBeVisible();
+    await expect(page.getByTestId("game-card-reversi")).toBeVisible();
 
     // 進了棋盤但一步沒走，沒有可續的局 —— 不該出現「繼續」。
     // 這條原本斷言相反，而那正是自動存檔要修掉的空頭支票：
@@ -185,5 +186,21 @@ test.describe("E2E Platform User Flows A through E", () => {
       expect(box?.height).toBeGreaterThanOrEqual(44);
       expect(box?.width).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  test("Flow G: Reversi PvP flip, then PvE reply", async ({ page }) => {
+    await page.getByTestId("back-to-home").click();
+    await page.getByTestId("play-pvp-reversi").click();
+    await expect(page.getByTestId("reversi-board")).toBeVisible();
+    await expect(page.getByTestId("reversi-score")).toContainText("黑子 2");
+
+    await page.getByRole("button", { name: "3-2 可落子" }).click();
+    await expect(page.locator(".move-history-container")).toContainText("c4");
+    await expect(page.getByRole("button", { name: "3-3 black" })).toBeVisible();
+    await expect(page.getByTestId("reversi-score")).toContainText("黑子 4");
+
+    await page.getByTestId("mode-pve").click();
+    await page.getByRole("button", { name: "3-2 可落子" }).click();
+    await expect(page.locator(".move-item")).toHaveCount(2, { timeout: 5000 });
   });
 });
