@@ -337,12 +337,17 @@ export class GomokuAiLevel2 implements AiPlayer<GomokuState, GomokuMove> {
     const candidates = orderedCandidates(state, ROOT_CANDIDATE_LIMIT, legalMoves);
     const moves = candidates.length > 0 ? candidates : legalMoves;
 
-    // 根節點每一手都用完整視窗搜尋，分數是精確值，才能公平地比較「是否在 ε 內」。
-    const scored = moves.map((move) => {
+    // 根節點共用一個放寬 ε 的 alpha 視窗，和象棋 Level 2 一樣：已經比目前最佳
+    // 差超過 ε 的走法可以剪掉，落在 ε 裡的走法仍會搜到精確分數。
+    const scored: { item: GomokuMove; score: number }[] = [];
+    let bestScore = -Infinity;
+    for (const move of moves) {
       const next = applyMoveUnchecked(state, move);
-      const score = this.minimax(next, this.maxDepth - 1, -Infinity, Infinity, false, state.currentPlayer);
-      return { item: move, score };
-    });
+      const alpha = bestScore === -Infinity ? -Infinity : bestScore - GOMOKU_L2_EPSILON;
+      const score = this.minimax(next, this.maxDepth - 1, alpha, Infinity, false, state.currentPlayer);
+      scored.push({ item: move, score });
+      if (score > bestScore) bestScore = score;
+    }
     return pickWithinEpsilon(scored, GOMOKU_L2_EPSILON, this.rng, WIN_SCORE);
   }
 

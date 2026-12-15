@@ -5,7 +5,6 @@ import {
   applyMoveUnchecked,
   getLegalMoves,
   getWinner,
-  isGameOver,
   isInCheck,
 } from "./rules";
 import type {
@@ -88,25 +87,29 @@ function evaluateMoveScore(
   return score;
 }
 
+interface OrderedXiangqiMove {
+  readonly move: XiangqiMove;
+  readonly next: XiangqiState;
+  readonly captureValue: number;
+  readonly givesCheck: number;
+}
+
 /**
  * 走法排序：吃子 > 將軍 > 其餘（提升 Alpha-Beta 剪枝效率）。
  *
- * 效能注意：每個走法「吃子價值」與「是否將軍」只算一次並快取起來，
- * 不要放進 sort 的 comparator 裡——comparator 在 n 個元素上會被呼叫
- * O(n log n) 次，若每次都呼叫 applyMoveUnchecked（内含完整 positionHistory
- * 簽章／雜湊計算）重算一次，會被重複呼叫掉好幾倍，在 Minimax 遞迴中呈
- * 指數放大，是效能熱點。
+ * 每個走法只 `applyMoveUnchecked` 一次。排序要用的吃子價值、是否將軍，
+ * 以及遞迴要走下去的局面，都留在同一個物件裡。不要在 comparator 裡重算，
+ * 也不要在搜尋迴圈裡對同一手再 apply 一次——那會把節點數直接乘二。
  */
-function orderMoves(state: XiangqiState, moves: XiangqiMove[]): XiangqiMove[] {
-  const opponent: XiangqiPlayer =
-    state.currentPlayer === "red" ? "black" : "red";
+function orderMoves(state: XiangqiState, moves: XiangqiMove[]): OrderedXiangqiMove[] {
+  const opponent: XiangqiPlayer = state.currentPlayer === "red" ? "black" : "red";
 
   const scored = moves.map((move) => {
     const target = state.board[move.to.row][move.to.col];
     const captureValue = target ? getPieceValue(target) : 0;
     const next = applyMoveUnchecked(state, move);
     const givesCheck = isInCheck(next, opponent) ? 1 : 0;
-    return { move, captureValue, givesCheck };
+    return { move, next, captureValue, givesCheck };
   });
 
   scored.sort((a, b) => {
@@ -114,7 +117,7 @@ function orderMoves(state: XiangqiState, moves: XiangqiMove[]): XiangqiMove[] {
     return b.givesCheck - a.givesCheck;
   });
 
-  return scored.map((s) => s.move);
+  return scored;
 }
 
 /**
@@ -183,14 +186,13 @@ export class XiangqiAiLevel2 implements AiPlayer<XiangqiState, XiangqiMove> {
     const scored: { item: XiangqiMove; score: number }[] = [];
     let bestScore = -Infinity;
 
-    for (const move of ordered) {
-      const next = applyMoveUnchecked(state, move);
+    for (const entry of ordered) {
       // 根節點的 alpha 只剪到「最佳分數 - ε」為止：這樣所有落在 ε 範圍內的
       // 走法都拿到精確分數（低於門檻的才會被剪成上界，本來就不會入選）。
-      // 舊版直接以 bestScore 當 alpha，並列的走法只會得到上界、無法區分。
+      // 走法排序時已經 apply 過，這裡直接用那個局面。
       const alpha = bestScore === -Infinity ? -Infinity : bestScore - XIANGQI_AI_EPSILON;
-      const score = this.minimax(next, this.maxDepth - 1, alpha, Infinity, false, rootPlayer);
-      scored.push({ item: move, score });
+      const score = this.minimax(entry.next, this.maxDepth - 1, alpha, Infinity, false, rootPlayer);
+      scored.push({ item: entry.move, score });
       if (score > bestScore) bestScore = score;
     }
 
@@ -205,7 +207,9 @@ export class XiangqiAiLevel2 implements AiPlayer<XiangqiState, XiangqiMove> {
     maximizing: boolean,
     rootPlayer: XiangqiPlayer
   ): number {
-    if (depth === 0 || isGameOver(state) || state.winner != null || state.isDraw) {
+    // depth 0 不再先呼叫 isGameOver：那會生成一次合法走法，evaluateState
+    // 裡的 getWinner 又生成一次。終局旗標已經在局面上，其餘交給評估。
+    if (depth === 0 || state.winner != null || state.isDraw) {
       return evaluateState(state, rootPlayer);
     }
 
@@ -216,9 +220,8 @@ export class XiangqiAiLevel2 implements AiPlayer<XiangqiState, XiangqiMove> {
 
     if (maximizing) {
       let maxEval = -Infinity;
-      for (const m of moves) {
-        const next = applyMoveUnchecked(state, m);
-        const val = this.minimax(next, depth - 1, alpha, beta, false, rootPlayer);
+      for (const entry of moves) {
+        const val = this.minimax(entry.next, depth - 1, alpha, beta, false, rootPlayer);
         maxEval = Math.max(maxEval, val);
         alpha = Math.max(alpha, val);
         if (beta <= alpha) break;
@@ -227,9 +230,8 @@ export class XiangqiAiLevel2 implements AiPlayer<XiangqiState, XiangqiMove> {
     }
 
     let minEval = Infinity;
-    for (const m of moves) {
-      const next = applyMoveUnchecked(state, m);
-      const val = this.minimax(next, depth - 1, alpha, beta, true, rootPlayer);
+    for (const entry of moves) {
+      const val = this.minimax(entry.next, depth - 1, alpha, beta, true, rootPlayer);
       minEval = Math.min(minEval, val);
       beta = Math.min(beta, val);
       if (beta <= alpha) break;
