@@ -4,7 +4,7 @@ This directory contains the authoritative living specifications and change propo
 
 ## Architecture Boundaries
 
-The platform strictly adheres to three decoupled layers:
+The platform strictly adheres to three decoupled layers. Change 019 adds a plugin manifest and runtime adapters beside the existing engine contract; it does not replace `GameEngine` or `GameSession`:
 
 1. **UI Layer (`src/ui/`)**: Pure rendering, user interaction, sound, animation. Never calculates game rules or legal moves.
 2. **Game Session (`src/core/game/session.ts`)**: Generic session orchestrator managing move lifecycle, history, undo/redo stack, and serialization.
@@ -137,12 +137,19 @@ openspec/
     │   ├── proposal.md
     │   ├── design.md
     │   └── tasks.md
-    └── 018-platform-integration-release-audit/
+    ├── 018-platform-integration-release-audit/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── integration/
+    │           └── spec.md
+    └── 019-plugin-runtime-foundation/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            └── integration/
+            └── plugin-runtime/
                 └── spec.md
 ```
 

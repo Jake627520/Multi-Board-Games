@@ -1,8 +1,9 @@
-import type { GameEngine, GameId } from "../../core/game/types";
+import type { GameId } from "../../core/game/types";
+import type { GameListing } from "../../core/plugin/manifest";
 
 interface GameSwitcherProps {
   readonly currentGameId: GameId;
-  readonly availableGames: readonly GameEngine<unknown, unknown>[];
+  readonly availableGames: readonly GameListing[];
   readonly onSelectGame: (id: GameId) => void;
 }
 

@@ -8,6 +8,7 @@ import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
 import { autosaveKey, readAutosave, writeAutosave } from "../../src/core/persistence/autosave";
 import { mulberry32, seedAutosave } from "./autosave-helpers";
+import { waitForBoard } from "./wait-for-board";
 
 /**
  * 首頁每張卡有兩個對手入口（雙人 / 對電腦）＋ 有存檔時一個「繼續」入口。
@@ -71,40 +72,44 @@ describe("首頁對手入口（雙人 / 對電腦）", () => {
   });
 
   describe.each(GAMES)("%s", (id) => {
-    it("首頁點「對戰電腦」→ 進入 PvE", () => {
+    it("首頁點「對戰電腦」→ 進入 PvE", async () => {
       render(createElement(App));
       fireEvent.click(screen.getByTestId(`play-pve-${id}`));
+      await waitForBoard(id);
       expect(isActive(pveBtn())).toBe(true);
       expect(isActive(pvpBtn())).toBe(false);
       expect(screen.getByTestId("side-selector")).toBeTruthy();
     });
 
-    it("首頁點「雙人對戰」→ 進入 PvP", () => {
+    it("首頁點「雙人對戰」→ 進入 PvP", async () => {
       render(createElement(App));
       fireEvent.click(screen.getByTestId(`play-pvp-${id}`));
+      await waitForBoard(id);
       expect(isActive(pvpBtn())).toBe(true);
       expect(isActive(pveBtn())).toBe(false);
       expect(screen.queryByTestId("side-selector")).toBeNull();
     });
 
-    it("存檔是 PvE，點「雙人對戰」→ 確認後開新局且是 PvP（尊重按鈕，不續存檔）", () => {
+    it("存檔是 PvE，點「雙人對戰」→ 確認後開新局且是 PvP（尊重按鈕，不續存檔）", async () => {
       seedAutosaveWithMode(id, "pve");
       render(createElement(App));
       fireEvent.click(screen.getByTestId(`play-pvp-${id}`));
+      // 開新局清掉存檔（清檔發生在載入前）
+      expect(window.localStorage.getItem(autosaveKey(id))).toBeNull();
+      await waitForBoard(id);
       // 開新局用選的對手，不是續上存檔的 PvE
       expect(isActive(pvpBtn())).toBe(true);
       expect(isActive(pveBtn())).toBe(false);
-      // 開新局清掉存檔
-      expect(window.localStorage.getItem(autosaveKey(id))).toBeNull();
     });
 
-    it("存檔是 PvP，點「對戰電腦」→ 確認後開新局且是 PvE", () => {
+    it("存檔是 PvP，點「對戰電腦」→ 確認後開新局且是 PvE", async () => {
       seedAutosaveWithMode(id, "pvp");
       render(createElement(App));
       fireEvent.click(screen.getByTestId(`play-pve-${id}`));
+      expect(window.localStorage.getItem(autosaveKey(id))).toBeNull();
+      await waitForBoard(id);
       expect(isActive(pveBtn())).toBe(true);
       expect(isActive(pvpBtn())).toBe(false);
-      expect(window.localStorage.getItem(autosaveKey(id))).toBeNull();
     });
 
     it("有存檔時點 mode 按鈕、取消確認 → 不進入、存檔還在", () => {
@@ -117,16 +122,17 @@ describe("首頁對手入口（雙人 / 對電腦）", () => {
       expect(window.localStorage.getItem(autosaveKey(id))).not.toBeNull();
     });
 
-    it("卡片「繼續」入口 → 續上存檔的 PvE（mode 來自存檔，不是首頁）", () => {
+    it("卡片「繼續」入口 → 續上存檔的 PvE（mode 來自存檔，不是首頁）", async () => {
       seedAutosaveWithMode(id, "pve");
       render(createElement(App));
       fireEvent.click(screen.getByTestId(`resume-game-${id}`));
+      await waitForBoard(id);
       expect(isActive(pveBtn())).toBe(true);
       // 續局不清存檔
       expect(window.localStorage.getItem(autosaveKey(id))).not.toBeNull();
     });
 
-    it("「繼續上次」橫幅不帶 mode：續上存檔的 PvE", () => {
+    it("「繼續上次」橫幅不帶 mode：續上存檔的 PvE", async () => {
       seedAutosaveWithMode(id, "pve");
       // 讓 last-game 指向這個棋種，首頁才會出現繼續按鈕
       window.localStorage.setItem("mbg:last-game", id);
@@ -134,26 +140,29 @@ describe("首頁對手入口（雙人 / 對電腦）", () => {
       const resume = screen.queryByTestId("resume-last-game");
       if (!resume) throw new Error("expected resume button; check last-game storage key");
       fireEvent.click(resume);
+      await waitForBoard(id);
       expect(isActive(pveBtn())).toBe(true);
     });
   });
 
-  it("首頁選的對手不會漏到別的棋種：從首頁 PvE 進象棋，再用切換器換成五子棋 → PvP", () => {
+  it("首頁選的對手不會漏到別的棋種：從首頁 PvE 進象棋，再用切換器換成五子棋 → PvP", async () => {
     render(createElement(App));
     fireEvent.click(screen.getByTestId("play-pve-xiangqi"));
+    await waitForBoard("xiangqi");
     expect(isActive(pveBtn())).toBe(true);
 
     const select = screen.getByRole("combobox");
     fireEvent.change(select, { target: { value: "gomoku" } });
-    expect(screen.getByTestId("gomoku-board")).toBeTruthy();
+    await waitForBoard("gomoku");
     expect(isActive(pvpBtn())).toBe(true);
   });
 
-  it("開新局（點 mode 按鈕）後存檔被清掉，不會殘留舊的 mode 存檔", () => {
+  it("開新局（點 mode 按鈕）後存檔被清掉，不會殘留舊的 mode 存檔", async () => {
     seedAutosaveWithMode("gomoku", "pve");
     render(createElement(App));
     fireEvent.click(screen.getByTestId("play-pvp-gomoku"));
     expect(window.localStorage.getItem(autosaveKey("gomoku"))).toBeNull();
+    await waitForBoard("gomoku");
     expect(isActive(pvpBtn())).toBe(true);
   });
 });

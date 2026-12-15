@@ -161,3 +161,54 @@ The `GameRegistry` manages registered game engines using unique `GameId` identif
 1. **Protocol Agnosticism**: Core types (`Position`, `Player`, `MoveRecord`, `GameEngine`) must never import or reference modules in `src/games/*`.
 2. **Polymorphic Extensibility**: New games (Gomoku, Banqi, Chinese Checkers) must be introduced exclusively by implementing `GameEngine<State, Move>` and registering into `GameRegistry`.
 3. **No Engine Conditionals**: Any branching on `engine.id` inside core session, registry, or utilities is strictly prohibited.
+
+---
+
+## 6. Plugin Manifest, Registry, and Runtime Adapters
+
+The hub discovers games through a plugin manifest and `PluginRegistry`. This does not replace `GameEngine` or the synchronous `GameRegistry`. There is no single plugin interface that every game must implement. A registration is a manifest plus a loader that returns that game's own engine. The platform then wraps the engine in the runtime named by the manifest.
+
+```ts
+type RuntimeKind = "turn-based" | "hidden-info" | "puzzle" | "realtime";
+
+interface PluginManifest extends GamePresentation {
+  readonly id: GameId;
+  readonly name: string;
+  readonly version: string;
+  readonly category: string;
+  readonly runtime: RuntimeKind;
+  readonly capabilities: readonly PluginCapability[];
+}
+```
+
+`puzzle` and `realtime` are legal manifest values. This slice does not implement their game loops and does not register placeholder games. Only `turn-based` and `hidden-info` can be loaded.
+
+- A turn-based runtime is `{ kind: "turn-based", engine }`. Xiangqi and Gomoku use it. `engine` is the existing `GameEngine`.
+- A hidden-info runtime is `{ kind: "hidden-info", engine, observe }`. Banqi uses it. `observe(state, context)` returns `engine.projectView(state, context)` and rejects a result that is the authoritative state object. It does not make localStorage saves confidential.
+
+The three current games declare capabilities `singlePlayer`, `localMultiplayer`, `ai`, `save`, `replay`, `undo`, and `offline`. `offline` means play does not need a game server. `hints` is a legal capability name and is not declared, because the platform has no hint feature.
+
+### 6.1 Load lifecycle
+
+`load(id)` and `loadAll()` settle. A loader that throws, or a loader that returns a rejected promise, is stored as a failure on that id only. Other ids still load. An unknown id returns a failure result and does not throw. A successful load is cached. A failed id can be loaded again. `puzzle` and `realtime` fail with "not implemented" and do not call the loader.
+
+The hub mounts a board only after that game's runtime and its board module both load. A failure shows an error for that game, with retry and a way back home. The other home cards keep working.
+
+This is same-thread error handling. It is not a sandbox: a plugin still runs with the page's privileges.
+
+Home cards and the game switcher read manifests, so they do not import the engines. Engines and boards are loaded with dynamic `import()`.
+
+#### Scenario: One game fails to load
+- **Given** the hub lists xiangqi, gomoku, and banqi
+- **When** gomoku's loader rejects and the user opens gomoku
+- **Then** the shell shows an error naming gomoku
+- **And** the home screen and xiangqi remain usable
+
+#### Scenario: Banqi observation through the hidden-info adapter
+- **Given** a loaded banqi runtime and a new deal
+- **When** `observe` is called
+- **Then** every face-down cell omits `player`, `type`, and `rank`
+- **And** the returned view is not the authoritative state object
+
+- **Source**: `src/core/plugin/manifest.ts`, `src/core/plugin/runtime.ts`, `src/core/plugin/registry.ts`, `src/games/plugins.ts`, `src/ui/load-playable-game.ts`, `src/App.tsx`
+- **Tests**: `tests/core/plugin-manifest.test.ts`, `tests/core/plugin-registry.test.ts`, `tests/core/plugin-runtime.test.ts`, `tests/ui/plugin-load-failure.component.test.ts`, `tests/ui/load-playable-game.test.ts`
