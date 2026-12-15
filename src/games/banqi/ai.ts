@@ -1,7 +1,6 @@
 import type { AiPlayer } from "../../core/ai/types";
 import {
   pickWithinEpsilon,
-  randomIndex,
   resolveRng,
   type AiOptions,
   type Rng,
@@ -26,12 +25,16 @@ import type {
  *
  * Level 1：分數是「10 的倍數的子力差」與翻子常數 15，最小的實質間距是 5，
  * ε = 4 因此只在「真正並列」之間洗牌（所有翻子恆為 15，等於在蓋子間均勻選）。
+ * 四次 determinization 的平均若落在終局與否之間，間距仍遠大於 4。
  *
- * Level 2：分數是 K 次取樣的平均。子力值彼此最小的差距是 50（350 vs 400 等），
+ * Level 2：分數是明子價值與半額的危險權重。子力最小差距是 50，
  * ε = 25 為其一半，不會為了隨機性放掉任何一個有價差的選擇。
  */
 export const BANQI_L1_EPSILON = 4;
 export const BANQI_L2_EPSILON = 25;
+
+/** Level 1 對每個決策取的可見局面樣本數。樣本之間不共享、不讀蓋子的真實身分。 */
+export const BANQI_L1_DETERMINIZATIONS = 4;
 
 
 
@@ -88,9 +91,10 @@ function orderMoves(state: BanqiState, moves: BanqiMove[]): BanqiMove[] {
 /**
  * Level 1：單層啟發式。
  *
- * 只吃 view：蓋著的棋子身分用 determinize 補一份「可能的」完整狀態
- * （單次取樣）。翻子的分數本來就是常數，所以身分只會影響「走完之後
- * 是否有一方被吃光」這類勝負判定，不會洩漏真實身分。
+ * 只吃 view：蓋著的棋子身分用 determinize 補「可能的」完整狀態，
+ * 取 {@link BANQI_L1_DETERMINIZATIONS} 次並把分數平均。翻子的分數本來就是
+ * 常數，所以樣本只會影響「走完之後是否有一方被吃光」這類勝負判定，
+ * 不會洩漏真實身分。
  */
 export class BanqiAiLevel1 implements AiPlayer<BanqiViewState, BanqiMove> {
   readonly id = "banqi-ai-l1";
@@ -104,22 +108,26 @@ export class BanqiAiLevel1 implements AiPlayer<BanqiViewState, BanqiMove> {
   async selectMove(observation: BanqiObservation, legalMoves: BanqiMove[]): Promise<BanqiMove> {
     if (!legalMoves.length) throw new Error("No legal moves available");
 
-    const state = determinize(observation, this.rng);
-    const root = state.currentPlayer;
-
-    const scored = legalMoves.map((m) => {
-      let score = 0;
-      if (m.type === "flip") {
-        score = 15; // 探索價值
-      } else {
-        score += captureGain(state, m) * 10;
-        const next = applyMoveUnchecked(state, m);
-        score += evaluateState(next, root);
+    const totals = new Array<number>(legalMoves.length).fill(0);
+    for (let sample = 0; sample < BANQI_L1_DETERMINIZATIONS; sample++) {
+      const state = determinize(observation, this.rng);
+      const root = state.currentPlayer;
+      for (let i = 0; i < legalMoves.length; i++) {
+        totals[i] += scoreDeterminizedMove(state, legalMoves[i], root);
       }
-      return { item: m, score };
-    });
+    }
+    const scored = legalMoves.map((item, i) => ({
+      item,
+      score: totals[i] / BANQI_L1_DETERMINIZATIONS,
+    }));
     return pickWithinEpsilon(scored, BANQI_L1_EPSILON, this.rng);
   }
+}
+
+function scoreDeterminizedMove(state: BanqiState, move: BanqiMove, root: BanqiPlayer): number {
+  if (move.type === "flip") return 15;
+  const next = applyMoveUnchecked(state, move);
+  return captureGain(state, move) * 10 + evaluateState(next, root);
 }
 
 /**
@@ -174,7 +182,42 @@ function revealedAt(board: ViewBoard, r: number, c: number) {
   return piece && piece.isRevealed ? piece : null;
 }
 
-/** 這一格上的子，是否有相鄰敵子吃得掉它。只看正交相鄰，不算炮的隔子吃。 */
+/**
+ * 敵方的明炮是否隔著恰好一顆棋（明子或蓋子）打到這一格。
+ * 蓋子只當作「有一顆棋」；不讀它的 player / type / rank。
+ * 相鄰的炮是第一顆棋，會被當成炮架而不是攻擊者。
+ */
+function cannonJumpAttacks(board: ViewBoard, row: number, col: number, target: BanqiPiece): boolean {
+  const rows = board.length;
+  for (const [dr, dc] of OFFSETS) {
+    let screen = false;
+    for (let step = 1; ; step++) {
+      const r = row + dr * step;
+      const c = col + dc * step;
+      if (r < 0 || c < 0 || r >= rows) break;
+      const line = board[r];
+      if (!line || c < 0 || c >= line.length) break;
+      const piece = line[c];
+      if (!piece) continue;
+      if (!screen) {
+        screen = true;
+        continue;
+      }
+      if (
+        piece.isRevealed === true &&
+        piece.type === "cannon" &&
+        piece.player !== target.player &&
+        canCapture(piece, target)
+      ) {
+        return true;
+      }
+      break;
+    }
+  }
+  return false;
+}
+
+/** 這一格上的明子是否會被吃。相鄰非炮，或隔一子的明炮。蓋子身分不讀。 */
 export function attackedAt(board: ViewBoard, r: number, c: number): boolean {
   const target = revealedAt(board, r, c);
   if (!target) return false;
@@ -183,11 +226,11 @@ export function attackedAt(board: ViewBoard, r: number, c: number): boolean {
     if (!attacker || attacker.player === target.player) continue;
     // 炮只能隔子跳吃，相鄰的炮吃不到任何子。canCapture 只比階級（炮 2 ≥ 卒 1），
     // 不知道炮的走法，先前直接沿用它會把相鄰的敵炮誤判成威脅，讓穩健型 AI
-    // 系統性高估危險。
+    // 系統性高估危險。隔子的炮在 cannonJumpAttacks。
     if (attacker.type === "cannon") continue;
     if (canCapture(attacker, target)) return true;
   }
-  return false;
+  return cannonJumpAttacks(board, r, c, target);
 }
 
 /** 相鄰敵子裡最大的價值——翻開一顆子時，這代表它可能立刻損失多少。 */

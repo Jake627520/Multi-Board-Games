@@ -63,7 +63,7 @@ The legal moves handed to the AI are computed from the authoritative state, but 
 
 ### 3.3 Requirement: The Banqi AIs do not read face-down identity even if given it
 
-Both Banqi AIs read a piece's `player` / `type` / `rank` only when `isRevealed === true`. Level 1 fills in face-down cells with a *guess* (determinization) drawn from the pieces not visible on the board; Level 2 does not guess at all and only reads revealed pieces. Both accept either a view or a full state as `observation` (`BanqiObservation`), and neither changes behaviour when handed a full state.
+Both Banqi AIs read a piece's `player` / `type` / `rank` only when `isRevealed === true`. Level 1 fills in face-down cells with four guesses (determinizations) drawn from the pieces not visible on the board and averages the scores. Level 2 does not guess. It reads revealed pieces, and it treats a face-down square as occupied when that square is the single screen in a cannon jump; it does not read that square's identity. Both accept either a view or a full state as `observation` (`BanqiObservation`), and neither changes behaviour when handed a full state.
 
 - **Source**: `src/games/banqi/determinize.ts:11-16,53-67,87-127` (hidden cells never read at 58-59 and 104-106; guess ids are `det-r-c` at 109), `src/games/banqi/ai.ts:111,173-179,216-217`.
 - **Tests**: `tests/banqi/ai-blind.test.ts:47,67,88,125-171`, `tests/banqi/ai-blind.test.ts:88` (same decision for the same seed after shuffling hidden identities, including when handed a full state).
@@ -187,14 +187,14 @@ All six are produced by factory functions that take optional `AiOptions` (see §
 |------|--------------|---------|---------|
 | Xiangqi | `xiangqi-ai-l1` / `xiangqi-ai-l2` | one-ply heuristic | depth-2 minimax with alpha-beta |
 | Gomoku | `gomoku-ai-l1` / `gomoku-ai-l2` | one-ply pattern heuristic | depth-2 minimax with alpha-beta, neighbour pruning, pattern evaluation |
-| Banqi | `banqi-ai-l1` / `banqi-ai-l2` | "Aggressive": single-sample guess + greedy | "Cautious": view-only safety heuristic |
+| Banqi | `banqi-ai-l1` / `banqi-ai-l2` | "Aggressive": four-sample guess + greedy | "Cautious": view-only safety heuristic |
 
 ### 6.1 Requirement: Xiangqi AIs
 
 - **Level 1** scores each legal move once after applying it (capture value, giving check, resulting material, small soldier-advance bonus) and picks among the best (§8). No lookahead.
-- **Level 2** searches depth 2 (its move and the opponent's reply) with alpha-beta, moves ordered captures first then checks, terminal wins/losses scored as decisive.
+- **Level 2** searches depth 2 (its move and the opponent's reply) with alpha-beta. Moves are ordered captures first, then checks, and the position built for that ordering is the position the search recurses into, so each move is applied once. A depth-0 leaf is evaluated once. Terminal wins and losses stay decisive.
 
-- **Source**: `src/games/xiangqi/ai.ts:65-89,137-159` (L1), `:163-239` (L2; depth at 167, ordering at 100-118, decisive handling at 197).
+- **Source**: `src/games/xiangqi/ai.ts:65-89,140-161` (L1), `:166-241` (L2; depth at 170, ordering at 104-124, reuse at 189-194, decisive handling at 199).
 - **Tests**: `tests/xiangqi/ai.test.ts:32,64`, `tests/xiangqi/ai-level2.test.ts:32,56,78` (takes a mate in one, resolves a check, performance budget).
 
 #### Scenario: Level 2 takes an immediate checkmate
@@ -207,9 +207,9 @@ All six are produced by factory functions that take optional `AiOptions` (see §
 ### 6.2 Requirement: Gomoku AIs
 
 - **Level 1** scores each legal intersection by whether it wins, blocks a win, creates/blocks open lines, with a small centre preference, and picks among the best (§8). No lookahead.
-- **Level 2** considers only empty points near existing stones (opening on `(7, 7)` for an empty board), keeps the best-scored 12 candidates at the root and 8 inside the search, searches depth 2 with alpha-beta, and evaluates leaves by line patterns for both sides.
+- **Level 2** considers only empty points near existing stones (opening on `(7, 7)` for an empty board), keeps the best-scored 12 candidates at the root and 8 inside the search, and searches depth 2 with alpha-beta. After a root score `best`, a later root move is searched with alpha `best - epsilon`, so a move already worse than the tie set is cut off. Leaves are evaluated by line patterns for both sides.
 
-- **Source**: `src/games/gomoku/ai.ts:41-88,107-125` (L1), `:127-153,155-200,297-394` (L2; depth at 327, limits at 302-303, opening at 132-135).
+- **Source**: `src/games/gomoku/ai.ts:41-88,108-125` (L1), `:128-153,302-399` (L2; depth at 327, limits at 302-303, opening at 132-135, root window at 340-349).
 - **Tests**: `tests/gomoku/ai.test.ts:16,24,49`, `tests/gomoku/ai-level2.test.ts:7,16,38,60`.
 
 #### Scenario: Immediate win and forced block
@@ -220,11 +220,11 @@ All six are produced by factory functions that take optional `AiOptions` (see §
 
 ### 6.3 Requirement: Banqi is a difficulty ladder (Level 2 beats Level 1)
 
-- **Level 1 "進取 (Aggressive)"** guesses the face-down cells once (§3.4), scores each flip with a constant and each move by captured value plus resulting material, and picks among the best (§8). It captures whenever it gains material, without checking whether the piece can be captured back.
-- **Level 2 "穩健 (Cautious)"** reads only revealed pieces. It values a capture, subtracts a penalty if the moved piece could be captured on arrival by an adjacent enemy, rewards moving an already-threatened piece away, and scores a flip lower the stronger the adjacent enemy pieces are.
+- **Level 1 "進取 (Aggressive)"** guesses the face-down cells four times (§3.4), averages the scores, scores each flip with a constant and each move by captured value plus resulting material, and picks among the best (§8). It captures whenever it gains material, without checking whether the piece can be captured back.
+- **Level 2 "穩健 (Cautious)"** does not determinize and does not search. It reads revealed pieces, plus the public fact that a face-down square is occupied when that square is a cannon screen. It values a capture, subtracts a penalty if the moved piece could be captured on arrival by an adjacent enemy or by an enemy cannon jumping exactly one screen, rewards moving an already-threatened piece away, and scores a flip lower the stronger the adjacent revealed enemy pieces are. An adjacent cannon is not an attacker. A face-down screen's identity is not read.
 - Level 2 clearly beats Level 1, enforced by a paired-games test with correct win attribution (§7.1). The fix that corrected the cannon threat model (§9, previously L4) widened the margin; the earlier "evenly matched" reading was a measurement error, not a property of the AIs.
 
-- **Source**: `src/games/banqi/ai.ts:99-127` (L1), `:129-256` (L2; flip at 227-231, move at 233-254).
+- **Source**: `src/games/banqi/ai.ts:99-125` (L1; four samples at 37 and 112), `:134-308` (L2; cannon jump at 190-218, adjacent cannon skipped at 230-232, flip at 272-274, move at 277-298).
 - **Tests**: `tests/banqi/ai-level2.test.ts:38,76` (takes an exposed capture; avoids stepping into capture), `tests/banqi/ai-blind.test.ts:47,67`.
 
 #### Scenario: Cautious AI avoids stepping into capture
@@ -303,11 +303,11 @@ Every AI factory accepts `AiOptions { rng?, seed? }`. Resolution order: `rng` if
 
 ## 9. Known Limitations (written as limitations, not features)
 
-- **L1 — Banqi AIs never use the decisive-score shortcut.** `BANQI_DECISIVE_SCORE` is declared but never passed to `pickWithinEpsilon`, so near-equal winning/losing Banqi moves are still chosen at random. (`src/games/banqi/ai.ts:37,125,224`.)
-- **L2 — `BANQI_L2_SAMPLES` is exported but unused.** Level 2 no longer samples; the constant is a leftover from an earlier design. (`src/games/banqi/ai.ts:40`; no other reference in `src/` or `tests/`.)
+- **L1 — Banqi AIs never use the decisive-score shortcut.** Neither level passes a decisive score to `pickWithinEpsilon`, so near-equal winning or losing Banqi moves are still chosen at random. (`src/games/banqi/ai.ts:123,268`.)
+- **L2 — Level 1's samples do not change a non-terminal score.** Flip scores are a constant and captures use revealed pieces, so the four determinizations differ only when a guessed assignment changes a terminal result. (`src/games/banqi/ai.ts:127-131`.)
 - **L3 — Determinization over-counts captured pieces.** The view has no capture record, so captured pieces stay in the "unseen" pool and Level 1 may guess a face-down cell to be a piece that is already gone. (`src/games/banqi/determinize.ts:44-52`.)
-- **L4 — The Cautious AI treats an adjacent enemy cannon as able to capture it.** `attackedAt` reuses `canCapture`, which would let a cannon capture orthogonally, although a cannon captures only by jumping; the comment says cannon jumps are excluded but adjacent cannons are not. (`src/games/banqi/ai.ts:181-191` with `src/games/banqi/rules.ts:31-46`, `:77-117`.)
-- **L5 — Xiangqi's difficulty ladder is not test-enforced** (§7.2); Gomoku's and Banqi's are. Win-rate figures quoted in comments (`src/ui/components/AiLevelSelector.tsx:10-12`, `src/ui/components/BanqiBoard.tsx:43-47`, `tests/ui/ai-selector-labels.test.ts:9-12`, `tests/banqi/ai-level2.test.ts:12-15`) are historical measurements that no test reproduces.
-- **L6 — Search depth is fixed at 2 plies** for both minimax AIs, with no time budget or iterative deepening. (`src/games/xiangqi/ai.ts:167`, `src/games/gomoku/ai.ts:327`.)
+- **L4 — Level 2 does not price a face-down orthogonal neighbour.** It scores revealed adjacent attackers and a cannon jump over one public screen. It does not estimate the chance that a face-down piece beside the landing square can capture. (`src/games/banqi/ai.ts:221-234`.)
+- **L5 — Xiangqi's difficulty ladder is not a head-to-head win-rate test.** Change 020 compares Level 2 with a frozen copy of the previous depth-2 search and requires the same `rng = 0` moves. It does not play Level 2 against Level 1. Gomoku's and Banqi's ladders are still win-rate tests. Historical win-rate figures in comments are not reproduced by a test.
+- **L6 — Nominal search depth is still 2.** There is no iterative-deepening pass, no transposition table, and no Web Worker. An exact-score Zobrist cache was measured at 0 hits on the xiangqi opening, on seeded xiangqi plies, and on gomoku positions, and was not kept. (`src/games/xiangqi/ai.ts:170`, `src/games/gomoku/ai.ts:327`.)
 - **L7 — Banqi's initial deal is not seedable through the engine**, so reproducing a whole PvE Banqi game requires overriding `Math.random` globally while the engine is constructed. (`src/games/banqi/board.ts:63-70`; the test does exactly that: `tests/ui/ai-observation-boundary.test.ts:39-48`.)
 - **L8 — A stale test-file reference exists in a code comment**: `src/games/gomoku/ai.ts:103` cites `tests/gomoku/ai-randomness.test.ts`, which does not exist (variety is covered by `tests/ai/move-variety.test.ts`).

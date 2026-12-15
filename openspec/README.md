@@ -144,12 +144,19 @@ openspec/
     │   └── specs/
     │       └── integration/
     │           └── spec.md
-    └── 019-plugin-runtime-foundation/
+    ├── 019-plugin-runtime-foundation/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── plugin-runtime/
+    │           └── spec.md
+    └── 020-ai-search-efficiency/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            └── plugin-runtime/
+            └── ai/
                 └── spec.md
 ```
 
