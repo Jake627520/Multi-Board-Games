@@ -3,6 +3,10 @@ import { createXiangqiEngine } from "./xiangqi/engine";
 import { createGomokuEngine } from "./gomoku/engine";
 import { createBanqiEngine } from "./banqi/engine";
 
+/**
+ * 同步建立三款棋的引擎。殼層發現插件請用 createPluginRegistry()，
+ * 那邊才有 manifest、runtime 與可隔離的載入失敗。
+ */
 export function createGameRegistry(): GameRegistry {
   const registry = new GameRegistry();
   registry.register(createXiangqiEngine());

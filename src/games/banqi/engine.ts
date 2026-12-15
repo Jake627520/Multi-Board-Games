@@ -3,15 +3,16 @@ import { createInitialBoard } from "./board";
 import { applyMoveUnchecked, getLegalMoves, getWinner, isGameOver, projectBanqiView } from "./rules";
 import type { BanqiFullState, BanqiMove, BanqiPlayer, BanqiState, BanqiViewState } from "./types";
 import { deserializeBanqiState, serializeBanqiState } from "./serialization";
+import { banqiManifest } from "./manifest";
 
 export class BanqiEngine implements GameEngine<BanqiFullState, BanqiMove, BanqiViewState> {
-  readonly id = "banqi";
-  readonly name = "暗棋";
-  readonly description = "棋子全部倒扣，翻開才知敵我；階級相剋，吃光對方即勝。";
-  readonly descriptionEn = "Pieces start face-down. Flip to reveal allegiance and use rank hierarchy to eliminate the opponent.";
-  readonly boardSize = "8 × 4";
-  readonly latinName = "Banqi";
-  readonly accent = "jade" as const;
+  readonly id = banqiManifest.id;
+  readonly name = banqiManifest.name;
+  readonly description = banqiManifest.description;
+  readonly descriptionEn = banqiManifest.descriptionEn;
+  readonly boardSize = banqiManifest.boardSize;
+  readonly latinName = banqiManifest.latinName;
+  readonly accent = banqiManifest.accent;
 
   createInitialState(): BanqiFullState {
     return {

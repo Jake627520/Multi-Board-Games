@@ -6,6 +6,7 @@ import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { autosaveKey, hasAutosave } from "../../src/core/persistence/autosave";
 import { clickCell, moveHistoryHeaderText, renderedMoveCount } from "./board-persistence-helpers";
 import { clickReset, mulberry32, playViaUi, seedAutosave } from "./autosave-helpers";
+import { waitForBoard } from "./wait-for-board";
 
 /**
  * 首頁「繼續上次的 X」按鈕必須名副其實：
@@ -13,8 +14,16 @@ import { clickReset, mulberry32, playViaUi, seedAutosave } from "./autosave-help
  */
 const resumeButton = () => screen.queryByTestId("resume-last-game");
 
-function enter(gameId: "xiangqi" | "gomoku" | "banqi"): void {
+async function enter(gameId: "xiangqi" | "gomoku" | "banqi"): Promise<void> {
   fireEvent.click(screen.getByTestId(`play-pvp-${gameId}`));
+  await waitForBoard(gameId);
+}
+
+async function resume(gameId: "xiangqi" | "gomoku" | "banqi"): Promise<void> {
+  const button = resumeButton();
+  if (!button) throw new Error("expected resume button");
+  fireEvent.click(button);
+  await waitForBoard(gameId);
 }
 
 function goHome(): void {
@@ -40,16 +49,16 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     expect(resumeButton()).toBeNull();
   });
 
-  it("進了棋盤但一步沒走就回首頁：沒有繼續按鈕（修正前：有，而且是空頭支票）", () => {
+  it("進了棋盤但一步沒走就回首頁：沒有繼續按鈕（修正前：有，而且是空頭支票）", async () => {
     render(createElement(App));
-    enter("xiangqi");
+    await enter("xiangqi");
     goHome();
     expect(resumeButton()).toBeNull();
   });
 
-  it("走一步 → 回首頁 → 有繼續按鈕 → 點下去棋譜還原（不是 0 步）", () => {
+  it("走一步 → 回首頁 → 有繼續按鈕 → 點下去棋譜還原（不是 0 步）", async () => {
     render(createElement(App));
-    enter("xiangqi");
+    await enter("xiangqi");
     clickCell(6, 4);
     clickCell(5, 4);
     expect(renderedMoveCount()).toBe(1);
@@ -59,8 +68,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     expect(btn).not.toBeNull();
     expect(btn!.textContent).toContain("中國象棋");
 
-    fireEvent.click(btn!);
-    expect(screen.getByTestId("xiangqi-board")).toBeTruthy();
+    await resume("xiangqi");
     expect(renderedMoveCount()).toBe(1);
     expect(moveHistoryHeaderText()).toContain("對局步譜（1 步）");
     expect(
@@ -68,7 +76,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     ).toBeTruthy();
   });
 
-  it("三種棋都一樣：走一步 → 回首頁 → 繼續 → 步數還原", () => {
+  it("三種棋都一樣：走一步 → 回首頁 → 繼續 → 步數還原", async () => {
     render(createElement(App));
     const plays: Record<string, () => void> = {
       xiangqi: () => {
@@ -80,20 +88,20 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     };
     for (const id of ["xiangqi", "gomoku", "banqi"] as const) {
       // 回首頁選棋種（上一輪已回到首頁）；本輪結束後 lastGame 會是這個棋種
-      enter(id);
+      await enter(id);
       plays[id]();
       expect(renderedMoveCount()).toBe(1);
       goHome();
       expect(resumeButton()).not.toBeNull();
-      fireEvent.click(resumeButton()!);
+      await resume(id);
       expect(renderedMoveCount()).toBe(1);
       goHome();
     }
   });
 
-  it("按重新開始後：自動存檔消失，首頁不再有繼續按鈕", () => {
+  it("按重新開始後：自動存檔消失，首頁不再有繼續按鈕", async () => {
     render(createElement(App));
-    enter("gomoku");
+    await enter("gomoku");
     clickCell(7, 7);
     clickReset();
     expect(hasAutosave("gomoku")).toBe(false);
@@ -101,7 +109,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     expect(resumeButton()).toBeNull();
   });
 
-  it("對局結束後：自動存檔消失，首頁不再有繼續按鈕", () => {
+  it("對局結束後：自動存檔消失，首頁不再有繼續按鈕", async () => {
     const engine = createGomokuEngine();
     const seq = [
       { row: 7, col: 3 }, { row: 8, col: 3 },
@@ -115,7 +123,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
 
     render(createElement(App));
     expect(resumeButton()).not.toBeNull();
-    fireEvent.click(resumeButton()!);
+    await resume("gomoku");
     expect(renderedMoveCount()).toBe(8);
 
     playViaUi(seq[seq.length - 1]);
@@ -133,23 +141,22 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     expect(resumeButton()).toBeNull();
   });
 
-  it("localStorage 讀取丟例外：首頁照常顯示、沒有繼續按鈕", () => {
+  it("localStorage 讀取丟例外：首頁照常顯示、沒有繼續按鈕", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("SecurityError");
     });
     render(createElement(App));
     expect(screen.getByTestId("game-home")).toBeTruthy();
     expect(resumeButton()).toBeNull();
-    enter("xiangqi");
-    expect(screen.getByTestId("xiangqi-board")).toBeTruthy();
+    await enter("xiangqi");
   });
 
-  it("寫入配額滿：App 內照常下棋，回首頁沒有繼續按鈕、不白屏", () => {
+  it("寫入配額滿：App 內照常下棋，回首頁沒有繼續按鈕、不白屏", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");
     });
     render(createElement(App));
-    enter("xiangqi");
+    await enter("xiangqi");
     clickCell(6, 4);
     clickCell(5, 4);
     expect(renderedMoveCount()).toBe(1);
@@ -158,10 +165,10 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     expect(resumeButton()).toBeNull();
   });
 
-  it("StrictMode（正式入口 main.tsx 的包法，effect 會雙跑）下一樣能還原", () => {
+  it("StrictMode（正式入口 main.tsx 的包法，effect 會雙跑）下一樣能還原", async () => {
     const strict = () => createElement(StrictMode, null, createElement(App));
     const first = render(strict());
-    enter("banqi");
+    await enter("banqi");
     clickCell(0, 0);
     clickCell(1, 1);
     expect(renderedMoveCount()).toBe(2);
@@ -171,7 +178,7 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     render(strict());
     // lastGame 是 banqi 且有自動存檔 -> 首頁有繼續按鈕
     expect(resumeButton()).not.toBeNull();
-    fireEvent.click(resumeButton()!);
+    await resume("banqi");
     expect(renderedMoveCount()).toBe(2);
   });
 });

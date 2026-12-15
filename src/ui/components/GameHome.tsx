@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import type { GameEngine, GameId } from "../../core/game/types";
+import type { GameId } from "../../core/game/types";
+import type { GameListing } from "../../core/plugin/manifest";
 import type { GameMode } from "./GameModeSelector";
 
 interface GameHomeProps {
-  /** 直接來自 registry.list()：新棋種 register 進去就自動長出一張卡 */
-  readonly games: readonly GameEngine<unknown, unknown>[];
+  /** 來自插件 manifest：卡片不需要先載入引擎 */
+  readonly games: readonly GameListing[];
   /** 上次玩的棋種（localStorage 不可用時為 null） */
   readonly lastGameId: GameId | null;
   /**

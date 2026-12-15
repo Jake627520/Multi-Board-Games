@@ -1,9 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import type { BoardProps } from "./ui/board-props";
-import { createGameRegistry } from "./games/registry";
-import { XiangqiBoard } from "./ui/XiangqiBoard";
-import { GomokuBoard } from "./ui/components/GomokuBoard";
-import { BanqiBoard } from "./ui/components/BanqiBoard";
+import { createPluginRegistry } from "./games/plugins";
+import type { PluginRegistry } from "./core/plugin/registry";
 import { GameSwitcher } from "./ui/components/GameSwitcher";
 import { GameHome } from "./ui/components/GameHome";
 import { readLastGame, writeLastGame } from "./ui/last-game";
@@ -11,26 +9,31 @@ import { clearAutosave, hasAutosave } from "./core/persistence/autosave";
 import { GameErrorBoundary } from "./ui/components/GameErrorBoundary";
 import type { GameId } from "./core/game/types";
 import type { GameMode } from "./ui/components/GameModeSelector";
+import { loadPlayableGame } from "./ui/load-playable-game";
 
-/**
- * 唯一的擴充點：新棋種在此登記一次即可。
- * 查不到的 id 會落到 Placeholder，不會與棋盤同時渲染。
- */
-const boards: Record<GameId, ComponentType<BoardProps> | undefined> = {
-  xiangqi: XiangqiBoard,
-  gomoku: GomokuBoard,
-  banqi: BanqiBoard,
-};
+export interface AppProps {
+  /** 測試可注入失敗的插件。正式進入點不傳，使用三款現有棋。 */
+  readonly pluginRegistry?: PluginRegistry;
+}
 
-export default function App() {
-  const registry = useMemo(() => createGameRegistry(), []);
+type GamePhase =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly Board: ComponentType<BoardProps> }
+  | { readonly status: "failed"; readonly message: string };
+
+export default function App({ pluginRegistry }: AppProps) {
+  const registry = useMemo(() => pluginRegistry ?? createPluginRegistry(), [pluginRegistry]);
+  const games = useMemo(() => registry.listManifests(), [registry]);
   const [gameId, setGameId] = useState<GameId | null>(null);
   // 首頁選的對手。只是「沒有存檔時的預設」，棋盤端的優先序是 saved.mode ?? initialMode。
   const [initialMode, setInitialMode] = useState<GameMode | undefined>(undefined);
   const [lastGameId, setLastGameId] = useState<GameId | null>(() => readLastGame());
+  const [phase, setPhase] = useState<GamePhase>({ status: "idle" });
 
   // 用 ref 而非 state：只在切換當下讀取，不需要為此重新渲染 App
   const inProgressRef = useRef(false);
+  const loadRequestRef = useRef(0);
   const handleProgressChange = useCallback((inProgress: boolean) => {
     inProgressRef.current = inProgress;
   }, []);
@@ -47,22 +50,46 @@ export default function App() {
       if (gameId !== null && hasAutosave(gameId)) return true;
       return window.confirm(message);
     },
-    [gameId]
+    [gameId],
   );
 
-  const enterGame = useCallback((id: GameId, mode?: GameMode) => {
-    inProgressRef.current = false;
-    // 沒帶 mode（繼續上次 / 遊戲切換器 / 開新局）一律清掉，避免上一次首頁選的對手漏到別的棋種
-    setInitialMode(mode);
-    writeLastGame(id);
-    setLastGameId(id);
-    setGameId(id);
-  }, []);
+  const beginLoad = useCallback(
+    (id: GameId) => {
+      const request = ++loadRequestRef.current;
+      setPhase({ status: "loading" });
+      // 載入失敗只停在這一款。同一個執行緒上的隔離，不是沙箱。
+      void loadPlayableGame(id, registry).then(
+        (result) => {
+          if (request !== loadRequestRef.current) return;
+          if (!result.ok) {
+            setPhase({ status: "failed", message: result.error.message });
+            return;
+          }
+          setPhase({ status: "ready", Board: result.Board });
+        },
+        (error: unknown) => {
+          if (request !== loadRequestRef.current) return;
+          const message = error instanceof Error ? error.message : "Unknown plugin load error";
+          setPhase({ status: "failed", message });
+        },
+      );
+    },
+    [registry],
+  );
 
-  /**
-   * 「開新局」：丟掉該棋種的自動存檔再進入。會毀掉一局，所以有存檔時先確認
-   * （與「重新開始」同標準）。
-   */
+  const enterGame = useCallback(
+    (id: GameId, mode?: GameMode) => {
+      inProgressRef.current = false;
+      // 沒帶 mode（繼續上次 / 遊戲切換器 / 開新局）一律清掉，避免上一次首頁選的對手漏到別的棋種
+      setInitialMode(mode);
+      writeLastGame(id);
+      setLastGameId(id);
+      setGameId(id);
+      beginLoad(id);
+    },
+    [beginLoad],
+  );
+
   /**
    * 以指定對手「開新局」：丟掉該棋種的自動存檔再進入。會毀掉一局，所以有存檔時
    * 先確認（與「重新開始」同標準）。續局走 enterGame（不帶 mode、不清存檔）。
@@ -78,7 +105,7 @@ export default function App() {
       clearAutosave(id);
       enterGame(id, mode);
     },
-    [enterGame]
+    [enterGame],
   );
 
   const switchGame = useCallback(
@@ -89,18 +116,21 @@ export default function App() {
       }
       enterGame(id);
     },
-    [confirmLeave, enterGame, gameId]
+    [confirmLeave, enterGame, gameId],
   );
 
   const goHome = useCallback(() => {
     if (!confirmLeave("本局無法自動保存，回首頁會放棄目前棋局。確定要離開嗎？")) {
       return;
     }
+    loadRequestRef.current += 1;
     inProgressRef.current = false;
+    setPhase({ status: "idle" });
     setGameId(null);
   }, [confirmLeave]);
 
-  const Board = gameId === null ? undefined : boards[gameId];
+  const gameName = gameId === null ? "" : (registry.getManifest(gameId)?.name ?? gameId);
+  const ReadyBoard = phase.status === "ready" ? phase.Board : null;
 
   return (
     <main className="app-shell">
@@ -121,7 +151,7 @@ export default function App() {
             </button>
             <GameSwitcher
               currentGameId={gameId}
-              availableGames={registry.list()}
+              availableGames={games}
               onSelectGame={switchGame}
             />
           </div>
@@ -130,13 +160,13 @@ export default function App() {
 
       {gameId === null ? (
         <GameHome
-          games={registry.list()}
+          games={games}
           lastGameId={lastGameId}
           canResume={hasAutosave}
           onSelectGame={enterGame}
           onNewGame={startNewGame}
         />
-      ) : Board ? (
+      ) : ReadyBoard ? (
         <GameErrorBoundary
           key={gameId}
           gameId={gameId}
@@ -146,12 +176,26 @@ export default function App() {
           }}
           onGoHome={goHome}
         >
-          <Board onProgressChange={handleProgressChange} initialMode={initialMode} />
+          <ReadyBoard onProgressChange={handleProgressChange} initialMode={initialMode} />
         </GameErrorBoundary>
+      ) : phase.status === "failed" ? (
+        <section className="placeholder" role="alert" data-testid="plugin-load-error">
+          <h2>{gameName} 無法載入</h2>
+          <p>這個棋種載入失敗，其他棋種仍可使用。</p>
+          <p data-testid="plugin-load-error-message">{phase.message}</p>
+          <div className="actions">
+            <button type="button" onClick={() => beginLoad(gameId)} data-testid="plugin-load-retry">
+              再試一次
+            </button>
+            <button type="button" onClick={goHome} data-testid="plugin-load-home">
+              回首頁
+            </button>
+          </div>
+        </section>
       ) : (
-        <section className="placeholder">
-          <h2>{registry.get(gameId)?.name || gameId}</h2>
-          <p>此遊戲已保留擴充位置，尚未加入 Game Engine。</p>
+        <section className="placeholder" data-testid="plugin-loading" aria-busy="true">
+          <h2>正在載入{gameName}</h2>
+          <p>棋盤準備好就會出現。</p>
         </section>
       )}
     </main>
