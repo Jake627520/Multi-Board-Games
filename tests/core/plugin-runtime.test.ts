@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameEngine, GameViewContext } from "../../src/core/game/types";
 import { GameSession } from "../../src/core/game/session";
-import { adaptEngine } from "../../src/core/plugin/runtime";
+import { adaptEngine, adaptPuzzle } from "../../src/core/plugin/runtime";
+import type { PuzzleEngine } from "../../src/core/puzzle/types";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
 import { banqiManifest } from "../../src/games/banqi/manifest";
 import type { BanqiFullState, BanqiMove, BanqiViewState } from "../../src/games/banqi/types";
@@ -70,10 +71,34 @@ describe("Runtime adapters", () => {
     expect(() => leaked.observe(state, spectator)).toThrow(/authoritative state/);
   });
 
-  it("does not build a puzzle or realtime loop", () => {
+  it("wraps a puzzle engine without asking for board-game methods", () => {
+    const puzzle: PuzzleEngine<{ n: number }, number> = {
+      id: "2048",
+      name: "2048",
+      initialize: () => ({ n: 0 }),
+      input: (state, input) => ({ n: state.n + input }),
+      validate: (state) => ({ ok: state.n >= 0 }),
+      complete: (state) => state.n >= 3,
+      serialize: (state) => JSON.stringify(state),
+      deserialize: (raw) => JSON.parse(raw) as { n: number },
+    };
+    const runtime = adaptPuzzle({ ...xiangqiManifest, id: "2048", runtime: "puzzle" }, puzzle);
+    expect(runtime.kind).toBe("puzzle");
+    expect(runtime.engine).toBe(puzzle);
+    expect("getLegalMoves" in runtime.engine).toBe(false);
+    const started = runtime.engine.initialize();
+    const next = runtime.engine.input(started, 3);
+    expect(runtime.engine.complete(next)).toBe(true);
+    expect(() => adaptPuzzle(xiangqiManifest, puzzle)).toThrow(/not a puzzle runtime/);
+    expect(() => adaptPuzzle({ ...xiangqiManifest, id: "2048", runtime: "puzzle" }, createXiangqiEngine())).toThrow(
+      /did not provide a puzzle engine/,
+    );
+  });
+
+  it("does not wrap a board engine as puzzle, and realtime has no adapter", () => {
     const engine = createXiangqiEngine();
     expect(() => adaptEngine({ ...xiangqiManifest, runtime: "puzzle" }, engine)).toThrow(
-      'Runtime "puzzle" is not implemented',
+      'Runtime "puzzle" does not use the board adapter',
     );
     expect(() => adaptEngine({ ...xiangqiManifest, runtime: "realtime" }, engine)).toThrow(
       'Runtime "realtime" is not implemented',

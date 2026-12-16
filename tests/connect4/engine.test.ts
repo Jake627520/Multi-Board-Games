@@ -26,6 +26,11 @@ describe("Connect Four engine, save, and replay", () => {
       "connect4",
       "chinese-checkers",
       "jungle",
+      "2048",
+      "minesweeper",
+      "sudoku",
+      "memory",
+      "wordle",
     ]);
     expect(createGameRegistry().get("connect4")?.name).toBe("四子棋");
     const loaded = await plugins.load("connect4");

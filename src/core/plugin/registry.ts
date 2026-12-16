@@ -1,19 +1,19 @@
 import type { GameEngine, GameId } from "../game/types";
+import type { PuzzleEngine } from "../puzzle/types";
 import { toError } from "./errors";
-import {
-  isImplementedRuntime,
-  validateManifest,
-  type PluginManifest,
-} from "./manifest";
-import { adaptEngine, type GameRuntime } from "./runtime";
+import { validateManifest, type PluginManifest } from "./manifest";
+import { adaptEngine, adaptPuzzle, type GameRuntime } from "./runtime";
 
 /**
- * 一筆插件：靜態 manifest，加上「建立這款棋自己的引擎」的 loader。
+ * 一筆插件：靜態 manifest，加上「建立這款遊戲自己的引擎」的 loader。
  * loader 不回傳通用 plugin 物件。runtime 由 registry 依 manifest 包上。
+ * 棋類 loader 回傳 GameEngine；謎題 loader 回傳 PuzzleEngine。兩者不必實作對方的方法。
  */
+export type PluginLoadable = GameEngine<unknown, unknown, unknown> | PuzzleEngine<unknown, unknown>;
+
 export interface PluginRegistration {
   readonly manifest: PluginManifest;
-  readonly load: () => Promise<GameEngine<unknown, unknown, unknown>>;
+  readonly load: () => Promise<PluginLoadable>;
 }
 
 export type PluginLoadState =
@@ -122,18 +122,37 @@ export class PluginRegistry {
   private async runLoad(entry: Entry): Promise<PluginLoadOutcome> {
     const { manifest, load } = entry.registration;
     try {
-      if (!isImplementedRuntime(manifest.runtime)) {
+      // realtime 仍沒有迴圈。在呼叫 loader 之前拒絕，避免把未實作的遊戲載入進來。
+      if (manifest.runtime === "realtime") {
         throw new Error(`Runtime "${manifest.runtime}" is not implemented`);
       }
-      const engine = await load();
-      if (engine == null || typeof engine !== "object" || engine.id !== manifest.id) {
+      const loaded = await load();
+      if (manifest.runtime === "puzzle") {
+        return { ok: true, runtime: adaptPuzzle(manifest, loaded) };
+      }
+      if (manifest.runtime !== "turn-based" && manifest.runtime !== "hidden-info") {
+        throw new Error(`Runtime "${manifest.runtime}" is not implemented`);
+      }
+      if (!isBoardEngine(loaded) || loaded.id !== manifest.id) {
         throw new Error(
-          `Plugin "${manifest.id}" loaded an engine with id "${String(engine && typeof engine === "object" ? engine.id : engine)}"`,
+          `Plugin "${manifest.id}" loaded an engine with id "${String(loaded && typeof loaded === "object" && "id" in loaded ? loaded.id : loaded)}"`,
         );
       }
-      return { ok: true, runtime: adaptEngine(manifest, engine) };
+      return { ok: true, runtime: adaptEngine(manifest, loaded) };
     } catch (error) {
       return { ok: false, error: toError(error) };
     }
   }
+}
+
+function isBoardEngine(value: unknown): value is GameEngine<unknown, unknown, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const engine = value as Partial<GameEngine<unknown, unknown, unknown>>;
+  return (
+    typeof engine.id === "string" &&
+    typeof engine.createInitialState === "function" &&
+    typeof engine.getLegalMoves === "function" &&
+    typeof engine.applyMove === "function" &&
+    typeof engine.projectView === "function"
+  );
 }

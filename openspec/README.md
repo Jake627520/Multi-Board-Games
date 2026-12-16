@@ -51,6 +51,9 @@ openspec/
 │   ├── replay/spec.md              # Replay entry/stepping/isolation; what a Banqi replay shows
 │   ├── ai/spec.md                  # AiPlayer contract, observation boundary, per-game AIs, injectable RNG
 │   ├── autosave/spec.md            # Autosave slot, resume, home "continue", leave/discard confirmations
+│   ├── puzzle-runtime/spec.md      # Puzzle adapter, separate save/stats, realtime still absent
+│   ├── puzzle-games/spec.md        # 2048, Minesweeper, Sudoku
+│   ├── casual-games/spec.md        # Memory Match, Wordle
 │   └── xiangqi/
 │       ├── board/spec.md           # 9x10 grid, coordinates, river, palaces
 │       ├── pieces/spec.md          # 7 piece types, 32 pieces, setup, colors
@@ -169,16 +172,37 @@ openspec/
     │   └── specs/
     │       └── reversi/
     │           └── spec.md
-    └── 022-add-connect4-chinese-checkers-jungle/
+    ├── 022-add-connect4-chinese-checkers-jungle/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       ├── connect4/
+    │       │   └── spec.md
+    │       ├── chinese-checkers/
+    │       │   └── spec.md
+    │       └── jungle/
+    │           └── spec.md
+    ├── 023-puzzle-runtime/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── puzzle-runtime/
+    │           └── spec.md
+    ├── 024-puzzle-games-pack/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── puzzle-games/
+    │           └── spec.md
+    └── 025-casual-games-pack/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            ├── connect4/
-            │   └── spec.md
-            ├── chinese-checkers/
-            │   └── spec.md
-            └── jungle/
+            └── casual-games/
                 └── spec.md
 ```
 

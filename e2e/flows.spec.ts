@@ -4,7 +4,7 @@ const seenDialogs: string[] = [];
 
 test.describe("E2E Platform User Flows A through E", () => {
   test.beforeEach(async ({ page }) => {
-    // 首頁現在是七張遊戲卡；各 Flow 從首頁進入象棋後再照原本流程跑。
+    // 首頁有七款棋和五款謎題／休閒；各 Flow 從首頁進入象棋後再照原本流程跑。
     // 對局中切換遊戲會跳確認，這裡一律同意（Flow E 會實際觸發）。
     // 一律同意會讓「不該出現的確認」變成測試盲區——先前對局結束後離開會跳
     // 不實警告，兩層測試都抓不到就是因為這一行。改成記錄下來，個別 flow
@@ -19,15 +19,17 @@ test.describe("E2E Platform User Flows A through E", () => {
     await expect(page.getByTestId("xiangqi-board")).toBeVisible();
   });
 
-  test("Flow 0: 首頁七張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
+  test("Flow 0: 首頁十二張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
     await page.getByTestId("back-to-home").click();
     await expect(page.getByTestId("game-home")).toBeVisible();
-    await expect(page.locator(".game-card")).toHaveCount(7);
+    await expect(page.locator(".game-card")).toHaveCount(12);
     await expect(page.getByTestId("game-card-banqi")).toBeVisible();
     await expect(page.getByTestId("game-card-reversi")).toBeVisible();
     await expect(page.getByTestId("game-card-connect4")).toBeVisible();
     await expect(page.getByTestId("game-card-chinese-checkers")).toBeVisible();
     await expect(page.getByTestId("game-card-jungle")).toBeVisible();
+    await expect(page.getByTestId("game-card-2048")).toBeVisible();
+    await expect(page.getByTestId("game-card-wordle")).toBeVisible();
 
     // 進了棋盤但一步沒走，沒有可續的局 —— 不該出現「繼續」。
     // 這條原本斷言相反，而那正是自動存檔要修掉的空頭支票：

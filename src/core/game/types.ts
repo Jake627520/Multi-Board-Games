@@ -19,7 +19,12 @@ export type GameId =
   | "reversi"
   | "connect4"
   | "chinese-checkers"
-  | "jungle";
+  | "jungle"
+  | "2048"
+  | "minesweeper"
+  | "sudoku"
+  | "memory"
+  | "wordle";
 
 export interface Position {
   readonly row: number;
