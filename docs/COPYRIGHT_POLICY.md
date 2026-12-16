@@ -22,7 +22,7 @@ A comprehensive inventory of direct dependencies is tracked in [`docs/THIRD_PART
 
 ## 3. Game Rules and Concepts
 
-The general rules, mechanics, and concepts of traditional board games (including Chinese Chess / Xiangqi, Gomoku, and Banqi) are public domain cultural heritage and game mechanics.
+The general rules, mechanics, and concepts of traditional board games (including Chinese Chess / Xiangqi, Gomoku, Banqi, and Reversi) are public domain cultural heritage and game mechanics.
 
 This project **does NOT** claim exclusive copyright over traditional board game rules. The copyright claim applies strictly to:
 - The proprietary TypeScript code implementing the rules.

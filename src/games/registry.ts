@@ -2,6 +2,7 @@ import { GameRegistry } from "../core/game/registry";
 import { createXiangqiEngine } from "./xiangqi/engine";
 import { createGomokuEngine } from "./gomoku/engine";
 import { createBanqiEngine } from "./banqi/engine";
+import { createReversiEngine } from "./reversi/engine";
 
 /**
  * 同步建立三款棋的引擎。殼層發現插件請用 createPluginRegistry()，
@@ -12,5 +13,6 @@ export function createGameRegistry(): GameRegistry {
   registry.register(createXiangqiEngine());
   registry.register(createGomokuEngine());
   registry.register(createBanqiEngine());
+  registry.register(createReversiEngine());
   return registry;
 }

@@ -14,6 +14,8 @@ export function loadBoard(id: GameId): Promise<ComponentType<BoardProps>> {
       return import("./components/GomokuBoard").then((module) => module.GomokuBoard);
     case "banqi":
       return import("./components/BanqiBoard").then((module) => module.BanqiBoard);
+    case "reversi":
+      return import("./components/ReversiBoard").then((module) => module.ReversiBoard);
     default: {
       const unknownId: never = id;
       return Promise.reject(new Error(`No board registered for ${String(unknownId)}`));

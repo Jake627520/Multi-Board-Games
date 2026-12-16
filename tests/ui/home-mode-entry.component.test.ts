@@ -6,6 +6,7 @@ import type { GameEngine, GameId } from "../../src/core/game/types";
 import { createXiangqiEngine } from "../../src/games/xiangqi/engine";
 import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
+import { createReversiEngine } from "../../src/games/reversi/engine";
 import { autosaveKey, readAutosave, writeAutosave } from "../../src/core/persistence/autosave";
 import { mulberry32, seedAutosave } from "./autosave-helpers";
 import { waitForBoard } from "./wait-for-board";
@@ -20,11 +21,17 @@ import { waitForBoard } from "./wait-for-board";
  * 開新局進入前會清掉該棋種的 autosave，所以棋盤端 saved.mode 為空、
  * 由 initialMode 生效。
  */
-const GAMES: readonly GameId[] = ["xiangqi", "gomoku", "banqi"];
+const GAMES: readonly GameId[] = ["xiangqi", "gomoku", "banqi", "reversi"];
 
 function engineFor(id: GameId): GameEngine<unknown, unknown, unknown> {
   const e =
-    id === "xiangqi" ? createXiangqiEngine() : id === "gomoku" ? createGomokuEngine() : createBanqiEngine();
+    id === "xiangqi"
+      ? createXiangqiEngine()
+      : id === "gomoku"
+        ? createGomokuEngine()
+        : id === "banqi"
+          ? createBanqiEngine()
+          : createReversiEngine();
   return e as unknown as GameEngine<unknown, unknown, unknown>;
 }
 

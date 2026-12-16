@@ -14,14 +14,14 @@ This specification governs the computer opponent: the `AiPlayer` contract, **wha
 
 ### 2.1 Requirement: Interface
 
-An AI is an object `{ id: string, name: string, selectMove(observation, legalMoves): Promise<Move> }`. The `Observation` type parameter is "what the AI can see" and is **not** necessarily the authoritative state: for perfect-information games (Xiangqi, Gomoku) it is equivalent to the state; for Banqi it must be the projected view with no face-down identities.
+An AI is an object `{ id: string, name: string, selectMove(observation, legalMoves): Promise<Move> }`. The `Observation` type parameter is "what the AI can see" and is **not** necessarily the authoritative state: for perfect-information games (Xiangqi, Gomoku, Reversi) it is equivalent to the state; for Banqi it must be the projected view with no face-down identities.
 
 - **Source**: `src/core/ai/types.ts:1-10`, `src/core/game/types.ts:85` (re-export).
 
 #### Scenario: Selecting a move
 - **Given** an observation and a non-empty list of legal moves
 - **When** `selectMove(observation, legalMoves)` resolves
-- **Then** the result is a move the AI chose (all six AIs return an element of `legalMoves`).
+- **Then** the result is a move the AI chose (all eight AIs return an element of `legalMoves`).
 - **Source**: `src/games/xiangqi/ai.ts:153-157,183-197`, `src/games/gomoku/ai.ts:119-123,341-346`, `src/games/banqi/ai.ts:114-125,220-224`.
 - **Tests**: `tests/integration/ai-session-isolation.integration.test.ts:11`.
 
@@ -142,6 +142,7 @@ In PvE, `undo()` rewinds history until it is no longer the AI's turn (or history
 
 - Xiangqi: human colour is `humanPlayer` (red by default); the AI plays the other colour.
 - Gomoku: human colour is `humanPlayer` (black by default); the AI plays the other colour.
+- Reversi: human colour is `humanPlayer` (black by default); the AI plays the other colour.
 - Banqi: `humanPlayer` denotes the **seat**, not a colour, until the first flip (`"red"` = "先手, player flips first", `"black"` = "後手, computer flips first"). Before the first flip the AI is the other seat; after the first flip the AI plays the colour that is not the human's, derived from `viewState.player1Color`.
 
 - **Source**: `src/ui/XiangqiBoard.tsx:42-43`, `src/ui/components/GomokuBoard.tsx:53-54`, `src/ui/components/BanqiBoard.tsx:38-41,64,71-79,108-111`.
@@ -165,9 +166,9 @@ Each game offers two AIs, selected by `aiLevel` (`"l1"` | `"l2"`) when the mode 
 - **Source**: `src/ui/components/BanqiBoard.tsx:180-186`.
 - **Tests**: `tests/ui/ai-level-preserves-game.test.ts:62`.
 
-### 5.3 Requirement: All three games use difficulty wording; the parenthetical must be truthful
+### 5.3 Requirement: Every game uses difficulty wording; the parenthetical must be truthful
 
-All three label the choice as **difficulty** ("電腦難度：", "Level 1", "Level 2"). The parenthetical description must describe how that game's AI actually plays: Xiangqi and Gomoku say "Minimax" for Level 2 because it is a search; Banqi overrides the default to say "穩健" (Cautious) because its Level 2 is a greedy heuristic over revealed pieces, not a search, so advertising "Minimax" there would be a false claim.
+Every game labels the choice as **difficulty** ("電腦難度：", "Level 1", "Level 2"). The parenthetical description must describe how that game's AI actually plays: Xiangqi, Gomoku, and Reversi say "Minimax" for Level 2 because it is a search; Banqi overrides the default to say "穩健" (Cautious) because its Level 2 is a greedy heuristic over revealed pieces, not a search, so advertising "Minimax" there would be a false claim.
 
 Banqi was briefly labelled "對手風格" (style) and claimed to be two evenly-matched opponents. That rested on a 14:14 measurement that attributed wins by the opening `currentPlayer`, which before the first flip is only the first mover's placeholder; the half of games whose first flip is black were scored for the wrong side, flattening a real gap into a tie (§7.1).
 
@@ -178,7 +179,7 @@ Banqi was briefly labelled "對手風格" (style) and claimed to be two evenly-m
 
 ## 6. The AIs
 
-All six are produced by factory functions that take optional `AiOptions` (see §8): `createXiangqiAiLevel1/2`, `createGomokuAiLevel1/2`, `createBanqiAiLevel1/2`. Ids and display names are stable contracts.
+All eight are produced by factory functions that take optional `AiOptions` (see §8): `createXiangqiAiLevel1/2`, `createGomokuAiLevel1/2`, `createBanqiAiLevel1/2`, `createReversiAiLevel1/2`. Ids and display names are stable contracts.
 
 - **Source**: `src/games/xiangqi/ai.ts:138-139,164-165,241-247`, `src/games/gomoku/ai.ts:109-110,324-325,396-402`, `src/games/banqi/ai.ts:100-101,205-206,258-264`.
 - **Tests**: `tests/xiangqi/ai-level2.test.ts:11`, `tests/banqi/ai-level2.test.ts:12`, `tests/xiangqi/ai.test.ts:11`, `tests/gomoku/ai.test.ts:11`.
@@ -188,6 +189,7 @@ All six are produced by factory functions that take optional `AiOptions` (see §
 | Xiangqi | `xiangqi-ai-l1` / `xiangqi-ai-l2` | one-ply heuristic | depth-2 minimax with alpha-beta |
 | Gomoku | `gomoku-ai-l1` / `gomoku-ai-l2` | one-ply pattern heuristic | depth-2 minimax with alpha-beta, neighbour pruning, pattern evaluation |
 | Banqi | `banqi-ai-l1` / `banqi-ai-l2` | "Aggressive": four-sample guess + greedy | "Cautious": view-only safety heuristic |
+| Reversi | `reversi-ai-l1` / `reversi-ai-l2` | one-ply corner and edge weights | depth-4 minimax with alpha-beta, same weights |
 
 ### 6.1 Requirement: Xiangqi AIs
 
@@ -234,6 +236,21 @@ All six are produced by factory functions that take optional `AiOptions` (see §
 - **Source**: `src/games/banqi/ai.ts:241-248`, `src/games/banqi/rules.ts:38`.
 - **Tests**: `tests/banqi/ai-level2.test.ts:76`.
 
+### 6.4 Requirement: Reversi AIs
+
+- **Level 1** scores the position after each legal move with a fixed corner-and-edge weight table plus a small mobility term, and picks among the best (§8). No lookahead. A pass is chosen only when it is the only legal move.
+- **Level 2** searches that same evaluation to depth 4 with alpha-beta. Root moves share one window widened by ε, as Xiangqi and Gomoku do. Moves are ordered by the weight of the placed square and the discs it flips, so a corner is tried before a weaker square. The value of the chosen move matches an unpruned minimax of the same depth, and the search visits fewer nodes than that unpruned tree on the opening.
+- There is no paired win-rate ladder (§9). Corner preference, the stable opening move, and the search-value check are what the tests lock.
+
+- **Source**: `src/games/reversi/ai.ts:10-25` (weights), `:37-56` (evaluation), `:100-118` (L1), `:120-206` (L2; depth at 35).
+- **Tests**: `tests/reversi/ai.test.ts`.
+
+#### Scenario: Corner over a weaker square
+- **Given** a position whose only placements are a corner capture and a non-corner capture
+- **When** either level selects with `rng` returning 0
+- **Then** it plays the corner.
+- **Tests**: `tests/reversi/ai.test.ts`.
+
 ---
 
 ## 7. Difficulty Monotonicity: What Is and Is Not Guarded
@@ -263,7 +280,7 @@ Xiangqi still has **no** strength test. Its selector calls its AIs a ladder but 
 
 ### 8.1 Requirement: Ties within ε are broken at random
 
-All six AIs score candidate moves and then call `pickWithinEpsilon(scored, epsilon, rng, decisiveScore?)`: the candidates are every move scoring at least `best − ε`; one is picked uniformly with the RNG. The first element of the candidate list is always the first best-scoring move in original order, so an RNG that always returns `0` reproduces the old "first best" behaviour. If `|best|` reaches `decisiveScore` (a forced win or loss was seen) the first best move is returned with no randomness.
+All eight AIs score candidate moves and then call `pickWithinEpsilon(scored, epsilon, rng, decisiveScore?)`: the candidates are every move scoring at least `best − ε`; one is picked uniformly with the RNG. The first element of the candidate list is always the first best-scoring move in original order, so an RNG that always returns `0` reproduces the old "first best" behaviour. If `|best|` reaches `decisiveScore` (a forced win or loss was seen) the first best move is returned with no randomness.
 
 - **Source**: `src/core/ai/random.ts:40-72`.
 - **Tests**: `tests/ai/random.test.ts:40,47,54,59,63,80`, `tests/ai/move-variety.test.ts:23,40,58,89,106,118`.
@@ -282,7 +299,7 @@ All six AIs score candidate moves and then call `pickWithinEpsilon(scored, epsil
 
 ### 8.2 Requirement: ε values
 
-Xiangqi 10 (both levels); Gomoku Level 1 0.5, Level 2 1; Banqi Level 1 4, Level 2 25. Each is documented as smaller than the smallest meaningful score gap of that evaluator.
+Xiangqi 10 (both levels); Gomoku Level 1 0.5, Level 2 1; Banqi Level 1 4, Level 2 25; Reversi 0.5 (both levels). Each is documented as smaller than the smallest meaningful score gap of that evaluator. Reversi's scores are integers, so 0.5 treats only exact ties as ties.
 
 - **Source**: `src/games/xiangqi/ai.ts:130`, `src/games/gomoku/ai.ts:95,105`, `src/games/banqi/ai.ts:33-34`.
 
@@ -307,7 +324,7 @@ Every AI factory accepts `AiOptions { rng?, seed? }`. Resolution order: `rng` if
 - **L2 — Level 1's samples do not change a non-terminal score.** Flip scores are a constant and captures use revealed pieces, so the four determinizations differ only when a guessed assignment changes a terminal result. (`src/games/banqi/ai.ts:127-131`.)
 - **L3 — Determinization over-counts captured pieces.** The view has no capture record, so captured pieces stay in the "unseen" pool and Level 1 may guess a face-down cell to be a piece that is already gone. (`src/games/banqi/determinize.ts:44-52`.)
 - **L4 — Level 2 does not price a face-down orthogonal neighbour.** It scores revealed adjacent attackers and a cannon jump over one public screen. It does not estimate the chance that a face-down piece beside the landing square can capture. (`src/games/banqi/ai.ts:221-234`.)
-- **L5 — Xiangqi's difficulty ladder is not a head-to-head win-rate test.** Change 020 compares Level 2 with a frozen copy of the previous depth-2 search and requires the same `rng = 0` moves. It does not play Level 2 against Level 1. Gomoku's and Banqi's ladders are still win-rate tests. Historical win-rate figures in comments are not reproduced by a test.
-- **L6 — Nominal search depth is still 2.** There is no iterative-deepening pass, no transposition table, and no Web Worker. An exact-score Zobrist cache was measured at 0 hits on the xiangqi opening, on seeded xiangqi plies, and on gomoku positions, and was not kept. (`src/games/xiangqi/ai.ts:170`, `src/games/gomoku/ai.ts:327`.)
+- **L5 — Xiangqi's difficulty ladder is not a head-to-head win-rate test.** Change 020 compares Level 2 with a frozen copy of the previous depth-2 search and requires the same `rng = 0` moves. It does not play Level 2 against Level 1. Gomoku's and Banqi's ladders are still win-rate tests. Historical win-rate figures in comments are not reproduced by a test. Reversi likewise has no paired ladder; its tests lock corner preference and that Level 2's value matches unpruned minimax (`tests/reversi/ai.test.ts`).
+- **L6 — Xiangqi and Gomoku stay at depth 2.** Reversi Level 2 searches depth 4 (`src/games/reversi/ai.ts:35`). None of the searches add iterative deepening, a transposition table, or a Web Worker. An exact-score Zobrist cache was measured at 0 hits on the xiangqi opening, on seeded xiangqi plies, and on gomoku positions, and was not kept. (`src/games/xiangqi/ai.ts:170`, `src/games/gomoku/ai.ts:327`.)
 - **L7 — Banqi's initial deal is not seedable through the engine**, so reproducing a whole PvE Banqi game requires overriding `Math.random` globally while the engine is constructed. (`src/games/banqi/board.ts:63-70`; the test does exactly that: `tests/ui/ai-observation-boundary.test.ts:39-48`.)
 - **L8 — A stale test-file reference exists in a code comment**: `src/games/gomoku/ai.ts:103` cites `tests/gomoku/ai-randomness.test.ts`, which does not exist (variety is covered by `tests/ai/move-variety.test.ts`).

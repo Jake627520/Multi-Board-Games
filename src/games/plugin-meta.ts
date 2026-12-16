@@ -1,7 +1,7 @@
 import type { PluginCapability } from "../core/plugin/manifest";
 
 /**
- * 三款現有棋種實際做得到的能力。
+ * 現有棋種實際做得到的能力。
  * `hints` 是合法名稱，但平台沒有提示，所以不放進來。
  * `offline` 表示對局不需要遊戲伺服器，不是 PWA。
  */

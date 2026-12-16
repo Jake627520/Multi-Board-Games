@@ -1,11 +1,11 @@
 # Notice: Multi Board Games Platform
 
 ## 1. Project Overview & License
-This project is an open-source platform providing implementations of traditional abstract board games (Chinese Chess / Xiangqi, Gomoku, and Banqi).
+This project is an open-source platform providing implementations of traditional abstract board games (Chinese Chess / Xiangqi, Gomoku, Banqi, and Reversi).
 - Original source code, architecture specifications, and UI components are Copyright (c) 2026 Jake627520 (Multi Board Games Platform Contributors) and released under the **MIT License** (see `LICENSE`).
 
 ## 2. Game Mechanics & Traditional Rules
-The underlying rules, mechanics, and names of traditional games (Xiangqi, Gomoku, Banqi) represent public-domain cultural heritage. This repository does not claim copyright over traditional game rules themselves, but rather over the original software code, data structures, and documentation written to execute and test them.
+The underlying rules, mechanics, and names of traditional games (Xiangqi, Gomoku, Banqi, Reversi) represent public-domain cultural heritage. The board is the standard public-domain Reversi rules; the commercial name Othello is not used as the product name. This repository does not claim copyright over traditional game rules themselves, but rather over the original software code, data structures, and documentation written to execute and test them.
 
 ## 3. Visual Assets & Typography
 - **Pieces & Boards**: Rendered purely via semantic HTML/CSS and system/Unicode characters (e.g. `將`, `帥`, `卒`, `兵`, and `🀄` for face-down Banqi pieces). Board lines and piece shapes are drawn with CSS alone. This repository contains **no image, sprite, icon, SVG, or audio assets** of any kind.

@@ -2,6 +2,7 @@ import type { GameEngine } from "../core/game/types";
 import { PluginRegistry } from "../core/plugin/registry";
 import { banqiManifest } from "./banqi/manifest";
 import { gomokuManifest } from "./gomoku/manifest";
+import { reversiManifest } from "./reversi/manifest";
 import { xiangqiManifest } from "./xiangqi/manifest";
 
 function asEngine<State, Move, ViewState>(
@@ -27,6 +28,10 @@ export function createPluginRegistry(): PluginRegistry {
   registry.register({
     manifest: banqiManifest,
     load: () => import("./banqi/engine").then((module) => asEngine(module.createBanqiEngine())),
+  });
+  registry.register({
+    manifest: reversiManifest,
+    load: () => import("./reversi/engine").then((module) => asEngine(module.createReversiEngine())),
   });
   return registry;
 }

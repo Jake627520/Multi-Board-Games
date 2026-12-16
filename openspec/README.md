@@ -42,6 +42,7 @@ openspec/
 │   ├── game-session/spec.md        # Session lifecycle, move validation, history, undo, reset
 │   ├── licensing/spec.md           # Open-source license and IP boundary specification
 │   ├── gomoku/spec.md              # Gomoku (五子棋) board, rules, and win conditions
+│   ├── reversi/spec.md             # Reversi (黑白棋) board, flips, pass, disc-count result
 │   ├── banqi/spec.md               # Banqi (暗棋) board, first-flip colour, capture rules, draws, view projection
 │   ├── persistence/spec.md         # Save envelope (v1/v2), load validation & replay-consistency, compact formats
 │   ├── replay/spec.md              # Replay entry/stepping/isolation; what a Banqi replay shows
@@ -151,12 +152,19 @@ openspec/
     │   └── specs/
     │       └── plugin-runtime/
     │           └── spec.md
-    └── 020-ai-search-efficiency/
+    ├── 020-ai-search-efficiency/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── ai/
+    │           └── spec.md
+    └── 021-add-reversi/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            └── ai/
+            └── reversi/
                 └── spec.md
 ```
 

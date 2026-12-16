@@ -49,6 +49,16 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
       </span>
     );
   }
+  if (gameId === "reversi") {
+    return (
+      <span className="card-thumb thumb-reversi" aria-hidden="true">
+        <span className="thumb-disc white" />
+        <span className="thumb-disc black" />
+        <span className="thumb-disc black" />
+        <span className="thumb-disc white" />
+      </span>
+    );
+  }
   if (gameId === "banqi") {
     return (
       <span className="card-thumb thumb-banqi" aria-hidden="true">
@@ -84,9 +94,9 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
       )}
 
       <p className="home-lede">
-        <span>一個棋盤，三種下法。選一種開始，或接續上一局。</span>
+        <span>一個棋盤，四種下法。選一種開始，或接續上一局。</span>
         <span className="home-lede-en">
-          One board, three games. Choose one to begin, or resume your last match.
+          One board, four games. Choose one to begin, or resume your last match.
         </span>
       </p>
 

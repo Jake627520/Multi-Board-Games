@@ -10,7 +10,7 @@ import { loadPlayableGame } from "../../src/ui/load-playable-game";
 describe("loadPlayableGame", () => {
   it("loads a runtime and a board for each current game", async () => {
     const registry = createPluginRegistry();
-    for (const id of ["xiangqi", "gomoku", "banqi"] as const) {
+    for (const id of ["xiangqi", "gomoku", "banqi", "reversi"] as const) {
       const result = await loadPlayableGame(id, registry);
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
