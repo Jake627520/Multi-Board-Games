@@ -1,5 +1,7 @@
 # Change Proposal: 019-plugin-runtime-foundation
 
+Superseded for puzzle loading by change 023 and `openspec/specs/puzzle-runtime/spec.md`. This proposal still records the original decision: puzzle and realtime were names only.
+
 ## 1. Why
 
 多棋類平台目前用一份封閉的 `GameId`、一個同步 `GameRegistry`，以及 `App.tsx` 裡另一張棋盤對照表，把中國象棋、五子棋、暗棋接進同一個殼層。三款棋都實作同一個 `GameEngine` 契約：象棋與五子棋是完全資訊的回合制，暗棋則在同一個契約上用 `projectView` 藏起未翻開的棋子。

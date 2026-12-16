@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { GameId } from "../../core/game/types";
-import type { GameListing } from "../../core/plugin/manifest";
+import type { PluginManifest } from "../../core/plugin/manifest";
 import type { GameMode } from "./GameModeSelector";
 
 interface GameHomeProps {
   /** 來自插件 manifest：卡片不需要先載入引擎 */
-  readonly games: readonly GameListing[];
+  readonly games: readonly PluginManifest[];
   /** 上次玩的棋種（localStorage 不可用時為 null） */
   readonly lastGameId: GameId | null;
   /**
@@ -85,6 +85,41 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
       </span>
     );
   }
+  if (gameId === "2048") {
+    return (
+      <span className="card-thumb thumb-2048" aria-hidden="true">
+        <span>2048</span>
+      </span>
+    );
+  }
+  if (gameId === "minesweeper") {
+    return (
+      <span className="card-thumb thumb-mines" aria-hidden="true">
+        <span className="thumb-flag" />
+        <span className="thumb-mine" />
+      </span>
+    );
+  }
+  if (gameId === "sudoku") {
+    return <span className="card-thumb thumb-sudoku" aria-hidden="true" />;
+  }
+  if (gameId === "memory") {
+    return (
+      <span className="card-thumb thumb-memory" aria-hidden="true">
+        <span>梅</span>
+        <span>梅</span>
+      </span>
+    );
+  }
+  if (gameId === "wordle") {
+    return (
+      <span className="card-thumb thumb-wordle" aria-hidden="true">
+        <span className="ok" />
+        <span className="maybe" />
+        <span className="no" />
+      </span>
+    );
+  }
   if (gameId === "banqi") {
     return (
       <span className="card-thumb thumb-banqi" aria-hidden="true">
@@ -120,9 +155,9 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
       )}
 
       <p className="home-lede">
-        <span>一個棋盤，七種下法。選一種開始，或接續上一局。</span>
+        <span>棋類、謎題、休閒。選一種開始，或接續上一局。</span>
         <span className="home-lede-en">
-          One board, seven games. Choose one to begin, or resume your last match.
+          Board games, puzzles, and casual games. Choose one, or resume the last one.
         </span>
       </p>
 
@@ -166,6 +201,36 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   ▶ 繼續未完成的棋局 Resume
                 </button>
               )}
+              {game.runtime === "puzzle" ? (
+                <div
+                  className={`card-modes${game.capabilities.includes("localMultiplayer") ? "" : " single"}`}
+                  role="group"
+                  aria-label={resumable ? `${game.name}：開新局` : `${game.name}：開始`}
+                >
+                  <button
+                    type="button"
+                    className="mode-entry"
+                    data-testid={`play-solo-${game.id}`}
+                    aria-label={`開始 ${game.name} Play`}
+                    onClick={() => onNewGame(game.id)}
+                  >
+                    <span className="mode-entry-zh">{game.id === "wordle" ? "今日挑戰" : game.id === "memory" ? "單人" : "開始"}</span>
+                    <span className="mode-entry-en">{game.id === "wordle" ? "Today" : game.id === "memory" ? "Solo" : "Play"}</span>
+                  </button>
+                  {game.capabilities.includes("localMultiplayer") && (
+                    <button
+                      type="button"
+                      className="mode-entry"
+                      data-testid={`play-pvp-${game.id}`}
+                      aria-label={`雙人 ${game.name} Two Players`}
+                      onClick={() => onNewGame(game.id, "pvp")}
+                    >
+                      <span className="mode-entry-zh">雙人</span>
+                      <span className="mode-entry-en">Two Players</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
               <div className="card-modes" role="group" aria-label={resumable ? `${game.name}：開新局` : `${game.name}：選擇對手`}>
                 <button
                   type="button"
@@ -188,6 +253,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   <span className="mode-entry-en">vs Computer</span>
                 </button>
               </div>
+              )}
             </article>
           </li>
           );

@@ -35,16 +35,18 @@ const GAMES: readonly GameId[] = [
 ];
 
 function engineFor(id: GameId): GameEngine<unknown, unknown, unknown> {
-  const engines = {
-    xiangqi: createXiangqiEngine(),
-    gomoku: createGomokuEngine(),
-    banqi: createBanqiEngine(),
-    reversi: createReversiEngine(),
-    connect4: createConnect4Engine(),
-    "chinese-checkers": createChineseCheckersEngine(),
-    jungle: createJungleEngine(),
+  const engines: Partial<Record<GameId, GameEngine<unknown, unknown, unknown>>> = {
+    xiangqi: createXiangqiEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    gomoku: createGomokuEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    banqi: createBanqiEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    reversi: createReversiEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    connect4: createConnect4Engine() as unknown as GameEngine<unknown, unknown, unknown>,
+    "chinese-checkers": createChineseCheckersEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    jungle: createJungleEngine() as unknown as GameEngine<unknown, unknown, unknown>,
   };
-  return engines[id] as unknown as GameEngine<unknown, unknown, unknown>;
+  const engine = engines[id];
+  if (!engine) throw new Error(`No board engine for ${id}`);
+  return engine;
 }
 
 /** 寫一份「走過一步」的自動存檔，並把指定的 UI mode 附在 envelope 的 ui 欄位上。 */

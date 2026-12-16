@@ -31,9 +31,9 @@ function validManifest(): PluginManifest {
 }
 
 describe("Plugin manifest validation", () => {
-  it("names the four runtimes and only implements turn-based and hidden-info", () => {
+  it("names the four runtimes and implements turn-based, hidden-info, and puzzle", () => {
     expect(RUNTIME_KINDS).toEqual(["turn-based", "hidden-info", "puzzle", "realtime"]);
-    expect(IMPLEMENTED_RUNTIME_KINDS).toEqual(["turn-based", "hidden-info"]);
+    expect(IMPLEMENTED_RUNTIME_KINDS).toEqual(["turn-based", "hidden-info", "puzzle"]);
     expect(PLUGIN_CAPABILITIES).toContain("hints");
   });
 

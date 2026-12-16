@@ -22,6 +22,16 @@ export function loadBoard(id: GameId): Promise<ComponentType<BoardProps>> {
       return import("./components/ChineseCheckersBoard").then((module) => module.ChineseCheckersBoard);
     case "jungle":
       return import("./components/JungleBoard").then((module) => module.JungleBoard);
+    case "2048":
+      return import("./puzzles/Game2048Board").then((module) => module.Game2048Board);
+    case "minesweeper":
+      return import("./puzzles/MinesweeperBoard").then((module) => module.MinesweeperBoard);
+    case "sudoku":
+      return import("./puzzles/SudokuBoard").then((module) => module.SudokuBoard);
+    case "memory":
+      return import("./puzzles/MemoryBoard").then((module) => module.MemoryBoard);
+    case "wordle":
+      return import("./puzzles/WordleBoard").then((module) => module.WordleBoard);
     default: {
       const unknownId: never = id;
       return Promise.reject(new Error(`No board registered for ${String(unknownId)}`));

@@ -2,13 +2,13 @@ import type { GameAccent, GameId, GamePresentation } from "../game/types";
 import { PluginManifestError } from "./errors";
 
 /**
- * 計畫裡的四種 runtime。這個切片只載入前兩種；
- * puzzle 與 realtime 是保留名稱，沒有遊戲迴圈。
+ * 計畫裡的四種 runtime。
+ * turn-based、hidden-info、puzzle 有載入迴圈；realtime 仍只是保留名稱。
  */
 export const RUNTIME_KINDS = ["turn-based", "hidden-info", "puzzle", "realtime"] as const;
 export type RuntimeKind = (typeof RUNTIME_KINDS)[number];
 
-export const IMPLEMENTED_RUNTIME_KINDS = ["turn-based", "hidden-info"] as const;
+export const IMPLEMENTED_RUNTIME_KINDS = ["turn-based", "hidden-info", "puzzle"] as const;
 export type ImplementedRuntimeKind = (typeof IMPLEMENTED_RUNTIME_KINDS)[number];
 
 export const PLUGIN_CAPABILITIES = [
@@ -44,7 +44,7 @@ const ACCENT_SET: ReadonlySet<string> = new Set(ACCENTS);
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 export function isImplementedRuntime(kind: RuntimeKind): kind is ImplementedRuntimeKind {
-  return kind === "turn-based" || kind === "hidden-info";
+  return kind === "turn-based" || kind === "hidden-info" || kind === "puzzle";
 }
 
 function readObject(input: unknown): Record<string, unknown> {
@@ -74,8 +74,8 @@ function optionalText(value: unknown, field: string): void {
 }
 
 /**
- * 註冊前的結構檢查。合法的 puzzle / realtime 名稱可以過；
- * 能不能載入是 registry 的事，不在這裡把未來 runtime 拒收。
+ * 註冊前的結構檢查。合法的 realtime 名稱可以過；
+ * 能不能載入是 registry 的事，不在這裡把尚未實作的 runtime 拒收。
  */
 export function validateManifest(input: unknown): asserts input is PluginManifest {
   const manifest = readObject(input);

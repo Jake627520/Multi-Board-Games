@@ -71,9 +71,23 @@ describe("Plugin registry", () => {
   it("selects turn-based for xiangqi and gomoku, and hidden-info for banqi", async () => {
     const registry = createPluginRegistry();
     const engines = createGameRegistry().list();
-    expect(registry.listManifests().map((manifest) => manifest.id)).toEqual(engines.map((engine) => engine.id));
+    const manifests = registry.listManifests();
+    expect(manifests.filter((manifest) => manifest.runtime !== "puzzle").map((manifest) => manifest.id)).toEqual(
+      engines.map((engine) => engine.id),
+    );
+    expect(manifests.filter((manifest) => manifest.runtime === "puzzle").map((manifest) => manifest.id)).toEqual([
+      "2048",
+      "minesweeper",
+      "sudoku",
+      "memory",
+      "wordle",
+    ]);
 
-    for (const manifest of registry.listManifests()) {
+    for (const manifest of manifests) {
+      if (manifest.runtime === "puzzle") {
+        expect(engines.some((engine) => engine.id === manifest.id)).toBe(false);
+        continue;
+      }
       const engine = engines.find((candidate) => candidate.id === manifest.id);
       expect(engine?.name).toBe(manifest.name);
       expect(engine?.latinName).toBe(manifest.latinName);
@@ -100,20 +114,55 @@ describe("Plugin registry", () => {
     expect(registry.getLoadState("banqi")?.status).toBe("ready");
   });
 
-  it("does not call the loader for puzzle or realtime", async () => {
-    for (const runtime of ["puzzle", "realtime"] as const) {
-      const load = vi.fn(() => Promise.resolve(asEngine(createXiangqiEngine())));
-      const registry = new PluginRegistry();
-      registry.register({
-        manifest: { ...xiangqiManifest, runtime },
-        load,
-      });
-      const outcome = await registry.load("xiangqi");
-      expect(outcome.ok).toBe(false);
-      if (!outcome.ok) expect(outcome.error.message).toBe(`Runtime "${runtime}" is not implemented`);
-      expect(load).not.toHaveBeenCalled();
-      expect(registry.getLoadState("xiangqi")?.status).toBe("failed");
+  it("loads a puzzle engine and does not call the loader for realtime", async () => {
+    const puzzle = {
+      id: "2048" as const,
+      name: "2048",
+      initialize: () => ({ n: 1 }),
+      input: (state: { n: number }) => state,
+      validate: () => ({ ok: true }),
+      complete: () => false,
+      serialize: () => "{}",
+      deserialize: () => ({ n: 1 }),
+    };
+    const loadPuzzle = vi.fn(() => Promise.resolve(puzzle));
+    const puzzleRegistry = new PluginRegistry();
+    puzzleRegistry.register({
+      manifest: { ...xiangqiManifest, id: "2048", name: "2048", runtime: "puzzle", category: "puzzle" },
+      load: loadPuzzle,
+    });
+    const loaded = await puzzleRegistry.load("2048");
+    expect(loadPuzzle).toHaveBeenCalledOnce();
+    expect(loaded.ok).toBe(true);
+    if (loaded.ok && loaded.runtime.kind === "puzzle") {
+      expect(loaded.runtime.engine.initialize()).toEqual({ n: 1 });
+      expect("getLegalMoves" in loaded.runtime.engine).toBe(false);
     }
+
+    const loadRealtime = vi.fn(() => Promise.resolve(asEngine(createXiangqiEngine())));
+    const realtimeRegistry = new PluginRegistry();
+    realtimeRegistry.register({
+      manifest: { ...xiangqiManifest, runtime: "realtime" },
+      load: loadRealtime,
+    });
+    const outcome = await realtimeRegistry.load("xiangqi");
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.error.message).toBe('Runtime "realtime" is not implemented');
+    expect(loadRealtime).not.toHaveBeenCalled();
+    expect(realtimeRegistry.getLoadState("xiangqi")?.status).toBe("failed");
+  });
+
+  it("rejects a puzzle manifest whose loader returns a board engine", async () => {
+    const load = vi.fn(() => Promise.resolve(asEngine(createXiangqiEngine())));
+    const registry = new PluginRegistry();
+    registry.register({
+      manifest: { ...xiangqiManifest, runtime: "puzzle" },
+      load,
+    });
+    const outcome = await registry.load("xiangqi");
+    expect(load).toHaveBeenCalledOnce();
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.error.message).toContain("did not provide a puzzle engine");
   });
 
   it("keeps the other games loadable when one loader throws", async () => {
