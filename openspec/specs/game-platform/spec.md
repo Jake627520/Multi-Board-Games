@@ -159,7 +159,7 @@ The `GameRegistry` manages registered game engines using unique `GameId` identif
 ## 5. Architectural Invariants & Anti-Patterns
 
 1. **Protocol Agnosticism**: Core types (`Position`, `Player`, `MoveRecord`, `GameEngine`) must never import or reference modules in `src/games/*`.
-2. **Polymorphic Extensibility**: Board games are introduced by implementing `GameEngine<State, Move>` and registering into `GameRegistry`. Puzzle games do not implement `GameEngine` and are not registered there. They use the puzzle runtime in `openspec/specs/puzzle-runtime/spec.md`.
+2. **Polymorphic Extensibility**: Board games are introduced by implementing `GameEngine<State, Move>` and registering into `GameRegistry`. Puzzle games do not implement `GameEngine` and are not registered there. They use the puzzle runtime in `openspec/specs/puzzle-runtime/spec.md`. Arcade games use the realtime runtime in `openspec/specs/realtime-runtime/spec.md` and are not registered there either.
 3. **No Engine Conditionals**: Any branching on `engine.id` inside core session, registry, or utilities is strictly prohibited. The plugin registry may branch on `manifest.runtime` to choose an adapter.
 
 ---
@@ -181,16 +181,16 @@ interface PluginManifest extends GamePresentation {
 }
 ```
 
-`puzzle` and `realtime` are legal manifest values. `puzzle` loads through `adaptPuzzle` (see `openspec/specs/puzzle-runtime/spec.md`). `realtime` still has no game loop: loading it fails before the loader is called.
+`puzzle` and `realtime` are legal manifest values. `puzzle` loads through `adaptPuzzle` (see `openspec/specs/puzzle-runtime/spec.md`). `realtime` loads through `adaptRealtime` (see `openspec/specs/realtime-runtime/spec.md`).
 
 - A turn-based runtime is `{ kind: "turn-based", engine }`. Xiangqi, Gomoku, Reversi, Connect Four, Chinese Checkers, and Jungle use it. `engine` is the existing `GameEngine`.
 - A hidden-info runtime is `{ kind: "hidden-info", engine, observe }`. Banqi uses it. `observe(state, context)` returns `engine.projectView(state, context)` and rejects a result that is the authoritative state object. It does not make localStorage saves confidential.
 
-The seven board games declare capabilities `singlePlayer`, `localMultiplayer`, `ai`, `save`, `replay`, `undo`, and `offline`. `offline` means play does not need a game server. Those seven do not declare `hints`. Puzzle games may declare `hints` or `ai` on their own manifests. They are not in `GameRegistry`.
+The seven board games declare capabilities `singlePlayer`, `localMultiplayer`, `ai`, `save`, `replay`, `undo`, and `offline`. `offline` means play does not need a game server. Those seven do not declare `hints`. Puzzle games may declare `hints` or `ai` on their own manifests. Arcade games declare the capabilities they actually have. None of the puzzle or arcade games are in `GameRegistry`.
 
 ### 6.1 Load lifecycle
 
-`load(id)` and `loadAll()` settle. A loader that throws, or a loader that returns a rejected promise, is stored as a failure on that id only. Other ids still load. An unknown id returns a failure result and does not throw. A successful load is cached. A failed id can be loaded again. `realtime` fails with "not implemented" and does not call the loader. A `puzzle` manifest calls its loader and adapts a puzzle engine. A puzzle loader that returns a board engine fails that id only.
+`load(id)` and `loadAll()` settle. A loader that throws, or a loader that returns a rejected promise, is stored as a failure on that id only. Other ids still load. An unknown id returns a failure result and does not throw. A successful load is cached. A failed id can be loaded again. A `puzzle` manifest calls its loader and adapts a puzzle engine. A `realtime` manifest calls its loader and adapts a realtime engine. A loader that returns the wrong kind of engine fails that id only.
 
 The hub mounts a board only after that game's runtime and its board module both load. A failure shows an error for that game, with retry and a way back home. The other home cards keep working.
 

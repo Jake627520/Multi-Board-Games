@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import type { GameId } from "../../core/game/types";
 import { clearAutosave } from "../../core/persistence/autosave";
+import { clearArcadeSave } from "../../core/realtime/storage";
 
 interface GameErrorBoundaryProps {
   readonly gameId: GameId;
@@ -34,6 +35,7 @@ export class GameErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     clearAutosave(this.props.gameId);
+    clearArcadeSave(this.props.gameId);
     this.props.onError?.(error);
     console.error(`[GameErrorBoundary] ${this.props.gameId} crashed`, error, info.componentStack);
   }

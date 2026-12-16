@@ -23,13 +23,18 @@ describe("loadPlayableGame", () => {
       "sudoku",
       "memory",
       "wordle",
+      "tetris",
+      "snake",
+      "breakout",
+      "pong",
     ] as const) {
       const result = await loadPlayableGame(id, registry);
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
       expect(result.runtime.engine.id).toBe(id);
       const puzzle = id === "2048" || id === "minesweeper" || id === "sudoku" || id === "memory" || id === "wordle";
-      expect(result.runtime.kind).toBe(puzzle ? "puzzle" : id === "banqi" ? "hidden-info" : "turn-based");
+      const realtime = id === "tetris" || id === "snake" || id === "breakout" || id === "pong";
+      expect(result.runtime.kind).toBe(puzzle ? "puzzle" : realtime ? "realtime" : id === "banqi" ? "hidden-info" : "turn-based");
       expect(typeof result.Board).toBe("function");
     }
   });

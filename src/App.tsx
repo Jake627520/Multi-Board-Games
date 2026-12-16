@@ -7,6 +7,7 @@ import { GameHome } from "./ui/components/GameHome";
 import { readLastGame, writeLastGame } from "./ui/last-game";
 import { clearAutosave, hasAutosave } from "./core/persistence/autosave";
 import { clearPuzzleSave, hasPuzzleProgress } from "./core/puzzle/storage";
+import { clearArcadeSave, hasArcadeProgress } from "./core/realtime/storage";
 import { GameErrorBoundary } from "./ui/components/GameErrorBoundary";
 import type { GameId } from "./core/game/types";
 import type { GameMode } from "./ui/components/GameModeSelector";
@@ -48,7 +49,7 @@ export default function App({ pluginRegistry }: AppProps) {
   const confirmLeave = useCallback(
     (message: string) => {
       if (!inProgressRef.current) return true;
-      if (gameId !== null && (hasAutosave(gameId) || hasPuzzleProgress(gameId))) return true;
+      if (gameId !== null && (hasAutosave(gameId) || hasPuzzleProgress(gameId) || hasArcadeProgress(gameId))) return true;
       return window.confirm(message);
     },
     [gameId],
@@ -98,13 +99,14 @@ export default function App({ pluginRegistry }: AppProps) {
   const startNewGame = useCallback(
     (id: GameId, mode?: GameMode) => {
       if (
-        (hasAutosave(id) || hasPuzzleProgress(id)) &&
+        (hasAutosave(id) || hasPuzzleProgress(id) || hasArcadeProgress(id)) &&
         !window.confirm("這個棋種有尚未結束的棋局，開新局會放棄它。確定要開新局嗎？")
       ) {
         return;
       }
       clearAutosave(id);
       clearPuzzleSave(id);
+      clearArcadeSave(id);
       enterGame(id, mode);
     },
     [enterGame],
@@ -164,7 +166,7 @@ export default function App({ pluginRegistry }: AppProps) {
         <GameHome
           games={games}
           lastGameId={lastGameId}
-          canResume={(id) => hasAutosave(id) || hasPuzzleProgress(id)}
+          canResume={(id) => hasAutosave(id) || hasPuzzleProgress(id) || hasArcadeProgress(id)}
           onSelectGame={enterGame}
           onNewGame={startNewGame}
         />
