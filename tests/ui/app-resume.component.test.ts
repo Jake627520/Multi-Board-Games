@@ -14,12 +14,12 @@ import { waitForBoard } from "./wait-for-board";
  */
 const resumeButton = () => screen.queryByTestId("resume-last-game");
 
-async function enter(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi"): Promise<void> {
+async function enter(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi" | "connect4" | "chinese-checkers" | "jungle"): Promise<void> {
   fireEvent.click(screen.getByTestId(`play-pvp-${gameId}`));
   await waitForBoard(gameId);
 }
 
-async function resume(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi"): Promise<void> {
+async function resume(gameId: "xiangqi" | "gomoku" | "banqi" | "reversi" | "connect4" | "chinese-checkers" | "jungle"): Promise<void> {
   const button = resumeButton();
   if (!button) throw new Error("expected resume button");
   fireEvent.click(button);
@@ -86,8 +86,17 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
       gomoku: () => clickCell(7, 7),
       banqi: () => clickCell(0, 0),
       reversi: () => clickCell(3, 2),
+      connect4: () => clickCell(5, 3),
+      "chinese-checkers": () => {
+        clickCell(13, 0);
+        clickCell(12, 4);
+      },
+      jungle: () => {
+        clickCell(0, 0);
+        clickCell(1, 0);
+      },
     };
-    for (const id of ["xiangqi", "gomoku", "banqi", "reversi"] as const) {
+    for (const id of ["xiangqi", "gomoku", "banqi", "reversi", "connect4", "chinese-checkers", "jungle"] as const) {
       // 回首頁選棋種（上一輪已回到首頁）；本輪結束後 lastGame 會是這個棋種
       await enter(id);
       plays[id]();

@@ -87,10 +87,16 @@ describe("Plugin registry", () => {
     const gomoku = await registry.load("gomoku");
     const banqi = await registry.load("banqi");
     const reversi = await registry.load("reversi");
+    const connect4 = await registry.load("connect4");
+    const checkers = await registry.load("chinese-checkers");
+    const jungle = await registry.load("jungle");
     expect(xiangqi.ok && xiangqi.runtime.kind).toBe("turn-based");
     expect(gomoku.ok && gomoku.runtime.kind).toBe("turn-based");
     expect(banqi.ok && banqi.runtime.kind).toBe("hidden-info");
     expect(reversi.ok && reversi.runtime.kind).toBe("turn-based");
+    expect(connect4.ok && connect4.runtime.kind).toBe("turn-based");
+    expect(checkers.ok && checkers.runtime.kind).toBe("turn-based");
+    expect(jungle.ok && jungle.runtime.kind).toBe("turn-based");
     expect(registry.getLoadState("banqi")?.status).toBe("ready");
   });
 

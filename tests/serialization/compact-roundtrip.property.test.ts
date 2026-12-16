@@ -3,6 +3,9 @@ import { createXiangqiEngine } from "../../src/games/xiangqi/engine";
 import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
 import { createReversiEngine } from "../../src/games/reversi/engine";
+import { createConnect4Engine } from "../../src/games/connect4/engine";
+import { createChineseCheckersEngine } from "../../src/games/chinese-checkers/engine";
+import { createJungleEngine } from "../../src/games/jungle/engine";
 import type { GameEngine } from "../../src/core/game/types";
 
 /**
@@ -91,6 +94,24 @@ describe("Compact serialization round-trip (property-based, seeded)", () => {
   it("Banqi: 200 random states round-trip losslessly and canonically", () => {
     const engine = createBanqiEngine();
     const states = randomStates(engine, 200, 3_000_000, 80);
+    assertRoundTrip(engine, states);
+  }, 20_000);
+
+  it("Connect Four: 200 random states round-trip losslessly and canonically", () => {
+    const engine = createConnect4Engine();
+    const states = randomStates(engine, 200, 5_000_000, 40);
+    assertRoundTrip(engine, states);
+  }, 20_000);
+
+  it("Chinese Checkers: 200 random states round-trip losslessly and canonically", () => {
+    const engine = createChineseCheckersEngine();
+    const states = randomStates(engine, 200, 6_000_000, 30);
+    assertRoundTrip(engine, states);
+  }, 20_000);
+
+  it("Jungle: 200 random states round-trip losslessly and canonically", () => {
+    const engine = createJungleEngine();
+    const states = randomStates(engine, 200, 7_000_000, 40);
     assertRoundTrip(engine, states);
   }, 20_000);
 

@@ -27,6 +27,9 @@ describe("Reversi engine, save, and replay", () => {
       "gomoku",
       "banqi",
       "reversi",
+      "connect4",
+      "chinese-checkers",
+      "jungle",
     ]);
     expect(plugins.getManifest("reversi")?.runtime).toBe("turn-based");
     const loaded = await plugins.load("reversi");

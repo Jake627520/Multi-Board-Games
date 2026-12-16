@@ -16,6 +16,12 @@ export function loadBoard(id: GameId): Promise<ComponentType<BoardProps>> {
       return import("./components/BanqiBoard").then((module) => module.BanqiBoard);
     case "reversi":
       return import("./components/ReversiBoard").then((module) => module.ReversiBoard);
+    case "connect4":
+      return import("./components/ConnectFourBoard").then((module) => module.ConnectFourBoard);
+    case "chinese-checkers":
+      return import("./components/ChineseCheckersBoard").then((module) => module.ChineseCheckersBoard);
+    case "jungle":
+      return import("./components/JungleBoard").then((module) => module.JungleBoard);
     default: {
       const unknownId: never = id;
       return Promise.reject(new Error(`No board registered for ${String(unknownId)}`));

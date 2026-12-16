@@ -12,7 +12,14 @@
 export type Player = "red" | "black" | "white";
 
 /** 已註冊棋種的封閉聯集；新增棋種時要在此多加一個字面值。 */
-export type GameId = "xiangqi" | "gomoku" | "banqi" | "reversi";
+export type GameId =
+  | "xiangqi"
+  | "gomoku"
+  | "banqi"
+  | "reversi"
+  | "connect4"
+  | "chinese-checkers"
+  | "jungle";
 
 export interface Position {
   readonly row: number;
