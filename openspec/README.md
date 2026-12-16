@@ -43,6 +43,9 @@ openspec/
 │   ├── licensing/spec.md           # Open-source license and IP boundary specification
 │   ├── gomoku/spec.md              # Gomoku (五子棋) board, rules, and win conditions
 │   ├── reversi/spec.md             # Reversi (黑白棋) board, flips, pass, disc-count result
+│   ├── connect4/spec.md            # Connect Four (四子棋) gravity, four-in-a-row, draw
+│   ├── chinese-checkers/spec.md    # Chinese Checkers (跳棋) star, step, jump chain
+│   ├── jungle/spec.md              # Jungle (鬥獸棋) ranks, river, trap, den
 │   ├── banqi/spec.md               # Banqi (暗棋) board, first-flip colour, capture rules, draws, view projection
 │   ├── persistence/spec.md         # Save envelope (v1/v2), load validation & replay-consistency, compact formats
 │   ├── replay/spec.md              # Replay entry/stepping/isolation; what a Banqi replay shows
@@ -159,12 +162,23 @@ openspec/
     │   └── specs/
     │       └── ai/
     │           └── spec.md
-    └── 021-add-reversi/
+    ├── 021-add-reversi/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── reversi/
+    │           └── spec.md
+    └── 022-add-connect4-chinese-checkers-jungle/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            └── reversi/
+            ├── connect4/
+            │   └── spec.md
+            ├── chinese-checkers/
+            │   └── spec.md
+            └── jungle/
                 └── spec.md
 ```
 

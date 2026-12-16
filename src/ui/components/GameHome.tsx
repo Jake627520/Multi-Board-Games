@@ -59,6 +59,32 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
       </span>
     );
   }
+  if (gameId === "connect4") {
+    return (
+      <span className="card-thumb thumb-connect4" aria-hidden="true">
+        <span className="thumb-c4 red" />
+        <span className="thumb-c4 black" />
+        <span className="thumb-c4 red" />
+        <span className="thumb-c4 black" />
+      </span>
+    );
+  }
+  if (gameId === "chinese-checkers") {
+    return (
+      <span className="card-thumb thumb-checkers" aria-hidden="true">
+        <span className="thumb-marble red" />
+        <span className="thumb-marble black" />
+      </span>
+    );
+  }
+  if (gameId === "jungle") {
+    return (
+      <span className="card-thumb thumb-jungle" aria-hidden="true">
+        <span className="thumb-den" />
+        <span className="thumb-river-block" />
+      </span>
+    );
+  }
   if (gameId === "banqi") {
     return (
       <span className="card-thumb thumb-banqi" aria-hidden="true">
@@ -94,9 +120,9 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
       )}
 
       <p className="home-lede">
-        <span>一個棋盤，四種下法。選一種開始，或接續上一局。</span>
+        <span>一個棋盤，七種下法。選一種開始，或接續上一局。</span>
         <span className="home-lede-en">
-          One board, four games. Choose one to begin, or resume your last match.
+          One board, seven games. Choose one to begin, or resume your last match.
         </span>
       </p>
 

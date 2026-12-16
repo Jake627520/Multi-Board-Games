@@ -2,6 +2,9 @@ import type { GameEngine } from "../core/game/types";
 import { PluginRegistry } from "../core/plugin/registry";
 import { banqiManifest } from "./banqi/manifest";
 import { gomokuManifest } from "./gomoku/manifest";
+import { chineseCheckersManifest } from "./chinese-checkers/manifest";
+import { connect4Manifest } from "./connect4/manifest";
+import { jungleManifest } from "./jungle/manifest";
 import { reversiManifest } from "./reversi/manifest";
 import { xiangqiManifest } from "./xiangqi/manifest";
 
@@ -32,6 +35,18 @@ export function createPluginRegistry(): PluginRegistry {
   registry.register({
     manifest: reversiManifest,
     load: () => import("./reversi/engine").then((module) => asEngine(module.createReversiEngine())),
+  });
+  registry.register({
+    manifest: connect4Manifest,
+    load: () => import("./connect4/engine").then((module) => asEngine(module.createConnect4Engine())),
+  });
+  registry.register({
+    manifest: chineseCheckersManifest,
+    load: () => import("./chinese-checkers/engine").then((module) => asEngine(module.createChineseCheckersEngine())),
+  });
+  registry.register({
+    manifest: jungleManifest,
+    load: () => import("./jungle/engine").then((module) => asEngine(module.createJungleEngine())),
   });
   return registry;
 }

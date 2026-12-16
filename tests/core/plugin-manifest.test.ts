@@ -8,7 +8,10 @@ import {
   type PluginManifest,
 } from "../../src/core/plugin/manifest";
 import { banqiManifest } from "../../src/games/banqi/manifest";
+import { chineseCheckersManifest } from "../../src/games/chinese-checkers/manifest";
+import { connect4Manifest } from "../../src/games/connect4/manifest";
 import { gomokuManifest } from "../../src/games/gomoku/manifest";
+import { jungleManifest } from "../../src/games/jungle/manifest";
 import { reversiManifest } from "../../src/games/reversi/manifest";
 import { xiangqiManifest } from "../../src/games/xiangqi/manifest";
 import { CURRENT_BOARD_CAPABILITIES } from "../../src/games/plugin-meta";
@@ -59,9 +62,23 @@ describe("Plugin manifest validation", () => {
     expect(gomokuManifest.runtime).toBe("turn-based");
     expect(banqiManifest.runtime).toBe("hidden-info");
     expect(reversiManifest.runtime).toBe("turn-based");
+    expect(connect4Manifest.runtime).toBe("turn-based");
+    expect(chineseCheckersManifest.runtime).toBe("turn-based");
+    expect(jungleManifest.runtime).toBe("turn-based");
     expect(reversiManifest.name).toBe("黑白棋");
     expect(reversiManifest.boardSize).toBe("8 × 8");
-    for (const manifest of [xiangqiManifest, gomokuManifest, banqiManifest, reversiManifest]) {
+    expect(connect4Manifest.name).toBe("四子棋");
+    expect(chineseCheckersManifest.name).toBe("跳棋");
+    expect(jungleManifest.name).toBe("鬥獸棋");
+    for (const manifest of [
+      xiangqiManifest,
+      gomokuManifest,
+      banqiManifest,
+      reversiManifest,
+      connect4Manifest,
+      chineseCheckersManifest,
+      jungleManifest,
+    ]) {
       expect(() => validateManifest(manifest)).not.toThrow();
       expect(manifest.version).toBe("0.6.0");
       expect(manifest.category).toBe("board");

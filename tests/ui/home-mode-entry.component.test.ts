@@ -7,6 +7,9 @@ import { createXiangqiEngine } from "../../src/games/xiangqi/engine";
 import { createGomokuEngine } from "../../src/games/gomoku/engine";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
 import { createReversiEngine } from "../../src/games/reversi/engine";
+import { createConnect4Engine } from "../../src/games/connect4/engine";
+import { createChineseCheckersEngine } from "../../src/games/chinese-checkers/engine";
+import { createJungleEngine } from "../../src/games/jungle/engine";
 import { autosaveKey, readAutosave, writeAutosave } from "../../src/core/persistence/autosave";
 import { mulberry32, seedAutosave } from "./autosave-helpers";
 import { waitForBoard } from "./wait-for-board";
@@ -21,18 +24,27 @@ import { waitForBoard } from "./wait-for-board";
  * 開新局進入前會清掉該棋種的 autosave，所以棋盤端 saved.mode 為空、
  * 由 initialMode 生效。
  */
-const GAMES: readonly GameId[] = ["xiangqi", "gomoku", "banqi", "reversi"];
+const GAMES: readonly GameId[] = [
+  "xiangqi",
+  "gomoku",
+  "banqi",
+  "reversi",
+  "connect4",
+  "chinese-checkers",
+  "jungle",
+];
 
 function engineFor(id: GameId): GameEngine<unknown, unknown, unknown> {
-  const e =
-    id === "xiangqi"
-      ? createXiangqiEngine()
-      : id === "gomoku"
-        ? createGomokuEngine()
-        : id === "banqi"
-          ? createBanqiEngine()
-          : createReversiEngine();
-  return e as unknown as GameEngine<unknown, unknown, unknown>;
+  const engines = {
+    xiangqi: createXiangqiEngine(),
+    gomoku: createGomokuEngine(),
+    banqi: createBanqiEngine(),
+    reversi: createReversiEngine(),
+    connect4: createConnect4Engine(),
+    "chinese-checkers": createChineseCheckersEngine(),
+    jungle: createJungleEngine(),
+  };
+  return engines[id] as unknown as GameEngine<unknown, unknown, unknown>;
 }
 
 /** 寫一份「走過一步」的自動存檔，並把指定的 UI mode 附在 envelope 的 ui 欄位上。 */

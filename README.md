@@ -30,6 +30,9 @@
 - **五子棋 (Gomoku)**：$15 \times 15$ 棋盤，支援自由規則 (Freestyle) 與黑方禁手規則（三三、四四、長連禁手，成五優先；白方無禁手），具備精確五連金光高亮與 Level 2 Minimax（含鄰近剪枝、Alpha-Beta，以及根節點共用的 ε 視窗）AI。
 - **半盤暗棋 (Banqi)**：$4 \times 8$ 隨機洗牌佈局，首翻決定執色、階級相剋、兵吃將、炮跳吃，具備完整的非完全資訊隱藏機制，PvE 支援 Level 1（進取：四次可見局面取樣後見子就吃）與 Level 2（穩健：只吃划算的子、避開明子與隔子炮）AI；Level 2 明顯較強，由配對對打測試守門。
 - **黑白棋 (Reversi)**：$8 \times 8$ 標準開局。落子必須夾住並翻轉對方，無子可下則虛手，雙方都不能下時以子數分勝負（同數和局）。PvP 與 PvE；Level 1 為角邊位置評估，Level 2 為同一評估的 Minimax + Alpha-Beta。
+- **四子棋 (Connect Four)**：$7 \times 6$。紅先，棋子落入該欄最低空位；橫、直、斜連四勝，滿盤未連則和。不抽出底子。PvE 的 Level 1 是一手視窗評估，Level 2 是深度 5 的 Minimax + Alpha-Beta。後手用黑子代替常見的黃子。
+- **跳棋 (Chinese Checkers)**：標準 121 洞星盤，兩人對角（紅在下、先行）。一步走鄰洞，或連跳過相鄰棋子，跳可轉彎、可停。走滿對面十洞者勝。子進目標角後仍可離開。Level 1 看距離，Level 2 搜兩層。
+- **鬥獸棋 (Jungle)**：$7 \times 9$，八獸有序，棋子都看得到。黑方先走，對應通行規則裡的藍方。鼠在陸上能吃象，獅虎可跳河，走入對方獸穴勝，無步可走負。Level 1 是子力與距離，Level 2 搜三層。
 - **雙人與電腦對戰**：支援本地雙人輪流（PvP）與單人對電腦（PvE，可自選先後手與難度，具備即時思考延遲）。
 - **通用視角解耦 (Generic Player View)**：核心層實質分離權威全狀態（Authoritative Full State）與安全視角（ViewState），玩家看到的畫面與 AI 收到的輸入都不含未翻開棋子的兵種與陣營；權威狀態（以及存檔）本身必然包含，那是遊戲運作所需。
 - **版本化存檔與管理 (Save Manager)**：
@@ -122,9 +125,12 @@ src/
 │   ├── banqi/         # 暗棋引擎、規則、視角投影 (projectBanqiView)
 │   ├── gomoku/        # 五子棋引擎、規則、Level 1/2 AI、座標記譜
 │   ├── reversi/       # 黑白棋引擎、規則、Level 1/2 AI、座標記譜
+│   ├── connect4/      # 四子棋引擎、規則、Level 1/2 AI
+│   ├── chinese-checkers/ # 跳棋引擎、規則、Level 1/2 AI
+│   ├── jungle/        # 鬥獸棋引擎、規則、Level 1/2 AI
 │   ├── xiangqi/       # 象棋引擎、規則、Level 1/2 AI、中文記譜
 │   ├── shared/        # 跨棋種共用：FEN 式盤面編碼、棋子代碼、緊湊欄位、局面雜湊
-│   └── registry.ts    # 遊戲註冊中心（註冊象棋、五子棋、暗棋、黑白棋）
+│   └── registry.ts    # 遊戲註冊中心（註冊象棋、五子棋、暗棋、黑白棋、四子棋、跳棋、鬥獸棋）
 └── ui/
     ├── XiangqiBoard.tsx   # 象棋盤（GomokuBoard、BanqiBoard 在 components/）
     ├── components/    # 棋盤與側欄 (GameHome, BoardSidePanel, SaveManagerPanel, ReplayControls…)
@@ -162,6 +168,9 @@ src/
 - **五子棋 (Gomoku)**：$15 \times 15$ 棋盘，支持无禁手自由规则 (Freestyle) 与黑方禁手规则（三三、四四、长连禁手，成五优先；白方无禁手），具备获胜五连高亮与 Level 2 Minimax（邻域搜索剪枝、Alpha-Beta，以及根节点共用的 ε 窗口）AI。
 - **半盘暗棋 (Banqi)**：$4 \times 8$ 随机洗牌布局，首翻定色、阶级相克、兵吃将、炮跳吃，具备严格的不完全信息隐藏机制；PvE 支持 Level 1（进取：四次可见局面取样）与 Level 2（稳健：避开明子与隔子炮）AI；Level 2 明显更强，由配对对打测试守门。
 - **黑白棋 (Reversi)**：$8 \times 8$ 标准开局。落子必须夹住并翻转对方，无子可下则虚手，双方都不能下时以子数分胜负（同数和棋）。PvP 与 PvE；Level 1 为角边位置评估，Level 2 为同一评估的 Minimax + Alpha-Beta。
+- **四子棋 (Connect Four)**：$7 \times 6$。红先，棋子落入该列最低空位；横、直、斜连四胜，满盘未连则和。不抽出底子。Level 1 是一手窗口评估，Level 2 是深度 5 的 Minimax + Alpha-Beta。后手用黑子代替常见的黄子。
+- **跳棋 (Chinese Checkers)**：标准 121 洞星盘，两人对角（红在下、先行）。一步走邻洞，或连跳过相邻棋子。走满对面十洞者胜。Level 1 看距离，Level 2 搜两层。
+- **斗兽棋 (Jungle)**：$7 \times 9$，八兽有序，棋子可见。黑方先走，对应通行规则里的蓝方。鼠在陆上能吃象，狮虎可跳河，走入对方兽穴胜，无步可走负。Level 1 是子力与距离，Level 2 搜三层。
 - **对战模式**：支持本地双人轮流（PvP）与人机对战（PvE，支持先后手、难度选择及思考延迟模拟）。
 - **通用视角隔离 (Generic Player View)**：核心层解耦权威全状态（Full State）与玩家安全视角（ViewState），玩家看到的画面与 AI 收到的输入都不含未翻开棋子的兵种与阵营；权威状态（以及存档）本身必然包含，那是游戏运作所需。
 - **版本化存档管理 (Save Manager)**：
@@ -239,6 +248,9 @@ Play directly in your browser (deployed via GitHub Pages):
 - **Gomoku**: $15 \times 15$ board. Supports Freestyle rules and Renju-style Black forbidden moves (double-three, double-four, overline; five-in-a-row takes precedence; no restrictions for White). Features winning five-in-a-row highlights and Level 2 Minimax AI with proximity pruning and one shared root alpha window.
 - **Banqi (Half Chess)**: $4 \times 8$ randomized initial layout. First reveal determines player color, strict piece hierarchy (soldiers capture generals), and cannon jump-captures. Built-in hidden-information security model. PvE supports Level 1 (Aggressive: four visible determinizations) and Level 2 (Cautious: avoids revealed attackers and cannon jumps) AI; Level 2 is clearly stronger, enforced by a paired-games test.
 - **Reversi**: $8 \times 8$ standard opening. A move must flank and flip opponent discs; a player with no move passes. When neither side can move, the higher disc count wins and an equal count draws. PvP and PvE. Level 1 is a corner-and-edge evaluation; Level 2 searches it with minimax and alpha-beta.
+- **Connect Four**: $7 \times 6$. Red drops first into the lowest empty cell. Four in a row wins; a full board draws. Pieces are not popped out. Black stands in for yellow. Level 1 is a one-ply window score; Level 2 is depth-5 minimax with alpha-beta.
+- **Chinese Checkers**: the standard 121-hole star, two players on opposite corners (red at the bottom moves first). A turn is a step or a chain of jumps. Fill the opposite corner to win. Pieces may leave the goal. Level 1 scores distance; Level 2 searches two plies.
+- **Jungle**: $7 \times 9$, eight ranked animals, all visible. Black moves first, standing in for the published blue side. The rat captures the elephant from land, lions and tigers leap the river, entering the enemy den wins, and a side with no move loses. Level 1 scores material and distance; Level 2 searches three plies.
 - **Game Modes**: Local 2-Player pass-and-play (PvP) and vs Computer (PvE) with side selection, difficulty settings, and simulated thinking delay.
 - **View State Decoupling**: Structural separation between authoritative `FullState` and sanitized `ViewState`. Neither the player's view nor the AI's input contains an unrevealed piece's identity or side; the authoritative state, and saves, necessarily do, since the game runs on it.
 - **Save Manager**:
