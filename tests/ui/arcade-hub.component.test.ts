@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "../../src/App";
 import { hasAutosave } from "../../src/core/persistence/autosave";
 import { hasPuzzleProgress } from "../../src/core/puzzle/storage";
@@ -47,8 +47,10 @@ describe("arcade hub", () => {
     expect(listSaves("tetris")).toEqual([]);
     fireEvent.click(screen.getByTestId("back-to-home"));
     fireEvent.click(screen.getByTestId("resume-game-tetris"));
-    const resumed = await waitForBoard("tetris");
-    expect(resumed.dataset.phase).toBe("paused");
+    await waitForBoard("tetris");
+    await waitFor(() => {
+      expect(screen.getByTestId("tetris-board").dataset.phase).toBe("paused");
+    });
     expect(screen.getByTestId("tetris-status").textContent).toContain("已暫停");
   });
 });

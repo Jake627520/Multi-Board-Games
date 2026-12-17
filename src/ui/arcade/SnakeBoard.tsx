@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createSnakeEngine, type Direction, type SnakeInput, type SnakeState } from "../../games/snake/engine";
 import type { BoardProps } from "../board-props";
+import { cueSnake } from "../sound/arcade-cues";
 import { ArcadeShell } from "./ArcadeShell";
 import { drawSnake, snakeStage } from "./draw";
 import { readFreshOrSaved, useArcadeSession } from "./useArcadeSession";
@@ -44,6 +45,7 @@ export function SnakeBoard({ onProgressChange, initialMode }: BoardProps) {
         .join(";"),
     }),
     draw: (canvas, state) => drawSnake(canvas, engine.render(state)),
+    onStep: cueSnake,
     onProgressChange,
     rootRef,
     canvasRef,

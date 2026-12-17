@@ -7,12 +7,28 @@ async function hasHorizontalScroll(page: Page): Promise<boolean> {
 test.describe("Arcade games", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test("sound mute and volume persist across reload", async ({ page }) => {
+    await page.goto("/");
+    const mute = page.getByTestId("sound-mute");
+    await expect(mute).toHaveAttribute("aria-pressed", "false");
+    await mute.click();
+    await expect(mute).toHaveAttribute("aria-pressed", "true");
+    const volume = page.getByTestId("sound-volume");
+    await volume.fill("15");
+    await page.reload();
+    await expect(page.getByTestId("sound-mute")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("sound-volume")).toHaveValue("15");
+  });
+
   test("Tetris moves, pauses, resumes, clears a practice line, and restores that score", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".game-card")).toHaveCount(16);
     await page.getByTestId("play-solo-tetris").click();
     const board = page.getByTestId("tetris-board");
     await expect(board).toBeVisible();
+    await page.getByTestId("tetris-rotate-ccw").click();
+    await page.getByTestId("tetris-hold").click();
+    await expect(page.getByTestId("tetris-held")).toHaveAttribute("data-piece", /^[IOTSZJL]$/);
     expect(await hasHorizontalScroll(page)).toBe(false);
     const before = await board.getAttribute("data-detail");
     await page.getByTestId("tetris-right").click();

@@ -107,8 +107,8 @@ export function drawTetris(canvas: HTMLCanvasElement, frame: TetrisFrame): void 
     const originX = 8 + index * (TETRIS_COLS * stage.cell + 12);
     ctx.fillStyle = palette.paper;
     ctx.font = "12px sans-serif";
-    ctx.fillText(frame.mode === "versus" ? (index === 0 ? "甲" : "乙") : "下一個", originX, 16);
-    ctx.fillText(well.next, originX + (frame.mode === "versus" ? 24 : 52), 16);
+    const who = frame.mode === "versus" ? (index === 0 ? "甲" : "乙") : "";
+    ctx.fillText(`${who}${well.held ?? "—"}>${well.next}`, originX, 16);
     ctx.fillStyle = palette.ink2;
     ctx.fillText(`${well.score}`, originX + TETRIS_COLS * stage.cell - 36, 16);
     for (let row = 0; row < TETRIS_ROWS; row += 1) {

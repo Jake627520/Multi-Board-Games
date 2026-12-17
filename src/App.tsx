@@ -12,6 +12,7 @@ import { GameErrorBoundary } from "./ui/components/GameErrorBoundary";
 import type { GameId } from "./core/game/types";
 import type { GameMode } from "./ui/components/GameModeSelector";
 import { loadPlayableGame } from "./ui/load-playable-game";
+import { SoundControls } from "./ui/sound/SoundControls";
 
 export interface AppProps {
   /** 測試可注入失敗的插件。正式進入點不傳，使用目前註冊的棋。 */
@@ -143,23 +144,26 @@ export default function App({ pluginRegistry }: AppProps) {
           <div className="eyebrow">MULTI BOARD GAMES PLATFORM</div>
           <h1>多棋類遊戲平台</h1>
         </div>
-        {gameId !== null && (
-          <div className="topbar-nav">
-            <button
-              type="button"
-              className="home-link"
-              data-testid="back-to-home"
-              onClick={goHome}
-            >
-              ← 回首頁 Home
-            </button>
-            <GameSwitcher
-              currentGameId={gameId}
-              availableGames={games}
-              onSelectGame={switchGame}
-            />
-          </div>
-        )}
+        <div className="topbar-nav">
+          <SoundControls />
+          {gameId !== null && (
+            <>
+              <button
+                type="button"
+                className="home-link"
+                data-testid="back-to-home"
+                onClick={goHome}
+              >
+                ← 回首頁 Home
+              </button>
+              <GameSwitcher
+                currentGameId={gameId}
+                availableGames={games}
+                onSelectGame={switchGame}
+              />
+            </>
+          )}
+        </div>
       </header>
 
       {gameId === null ? (

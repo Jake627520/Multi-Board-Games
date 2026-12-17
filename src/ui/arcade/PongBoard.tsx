@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createPongEngine, PONG_IDLE, type PongAxis, type PongInput, type PongState } from "../../games/pong/engine";
 import type { BoardProps } from "../board-props";
+import { cuePong } from "../sound/arcade-cues";
 import { ArcadeShell, HoldButton } from "./ArcadeShell";
 import { drawPong, pongStage } from "./draw";
 import { readFreshOrSaved, useArcadeSession } from "./useArcadeSession";
@@ -42,6 +43,7 @@ export function PongBoard({ onProgressChange, initialMode }: BoardProps) {
       detail: `${Math.round(state.ball.x)},${Math.round(state.ball.y)};${Math.round(state.right.y)}`,
     }),
     draw: (canvas, state) => drawPong(canvas, engine.render(state)),
+    onStep: cuePong,
     onProgressChange,
     rootRef,
     canvasRef,
