@@ -95,7 +95,25 @@ export function tetrisStage(mode: TetrisFrame["mode"]): { readonly width: number
   return { width, height, cell };
 }
 
-export function drawTetris(canvas: HTMLCanvasElement, frame: TetrisFrame): void {
+export interface TetrisOverlayLabels {
+  readonly sideA: string;
+  readonly sideB: string;
+  readonly paused: string;
+  readonly aWins: string;
+  readonly bWins: string;
+  readonly over: string;
+}
+
+const TETRIS_OVERLAY_ZH: TetrisOverlayLabels = {
+  sideA: "甲",
+  sideB: "乙",
+  paused: "暫停",
+  aWins: "甲方勝",
+  bWins: "乙方勝",
+  over: "結束",
+};
+
+export function drawTetris(canvas: HTMLCanvasElement, frame: TetrisFrame, overlay: TetrisOverlayLabels = TETRIS_OVERLAY_ZH): void {
   const stage = tetrisStage(frame.mode);
   const ctx = context(canvas, stage.width, stage.height);
   if (!ctx) return;
@@ -107,7 +125,7 @@ export function drawTetris(canvas: HTMLCanvasElement, frame: TetrisFrame): void 
     const originX = 8 + index * (TETRIS_COLS * stage.cell + 12);
     ctx.fillStyle = palette.paper;
     ctx.font = "12px sans-serif";
-    const who = frame.mode === "versus" ? (index === 0 ? "甲" : "乙") : "";
+    const who = frame.mode === "versus" ? (index === 0 ? overlay.sideA : overlay.sideB) : "";
     ctx.fillText(`${who}${well.held ?? "—"}>${well.next}`, originX, 16);
     ctx.fillStyle = palette.ink2;
     ctx.fillText(`${well.score}`, originX + TETRIS_COLS * stage.cell - 36, 16);
@@ -124,7 +142,11 @@ export function drawTetris(canvas: HTMLCanvasElement, frame: TetrisFrame): void 
   if (frame.phase === "paused" || frame.phase === "over") {
     ctx.fillStyle = palette.paper;
     ctx.font = "bold 18px sans-serif";
-    ctx.fillText(frame.phase === "paused" ? "暫停" : frame.winner === 0 ? "甲方勝" : frame.winner === 1 ? "乙方勝" : "結束", 12, stage.height - 10);
+    ctx.fillText(
+      frame.phase === "paused" ? overlay.paused : frame.winner === 0 ? overlay.aWins : frame.winner === 1 ? overlay.bWins : overlay.over,
+      12,
+      stage.height - 10,
+    );
   }
 }
 

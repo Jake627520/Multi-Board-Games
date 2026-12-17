@@ -17,7 +17,7 @@ export function ArcadeShell(props: {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">{props.latin}</div>
+            {props.latin ? <div className="latin-name">{props.latin}</div> : null}
             <h2>{props.title}</h2>
           </div>
           <div className="puzzle-scores">

@@ -13,20 +13,21 @@ import { type GameMode } from "./GameModeSelector";
 import { BoardSidePanel } from "./BoardSidePanel";
 import type { AiLevel } from "./AiLevelSelector";
 import type { BoardProps } from "../board-props";
+import { useI18n } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { connect4MoveCells } from "../move-cells";
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "red", label: "🔴 紅子（先手）" },
-  { id: "black", label: "⚫ 黑子（後手）" },
-];
-
 export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "red" as const, label: t("side.redStoneFirst") },
+    { id: "black" as const, label: t("side.blackStoneSecond") },
+  ];
   const [saved] = useState(() =>
     loadSavedUi(
       "connect4",
-      AVAILABLE_PLAYERS.map((player) => player.id),
+      ["red", "black"],
     ),
   );
   const [aiLevel, setAiLevel] = useState<AiLevel>(saved.aiLevel ?? "l1");
@@ -125,7 +126,7 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (player: string) => (player === "red" ? "紅子 (Red)" : "黑子 (Black)");
+  const formatPlayer = (player: string) => (player === "red" ? t("fp.redPiece") : t("fp.blackPiece"));
 
   return (
     <section className="game-layout">
@@ -143,7 +144,7 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
           formatPlayer={formatPlayer}
         />
 
-        <div className="connect4-board" data-testid="connect4-board" role="grid" aria-label="7x6 四子棋盤">
+        <div className="connect4-board" data-testid="connect4-board" role="grid" aria-label={t("c4.boardAria")}>
           {viewState.board.map((row, r) =>
             row.map((disc: Connect4Player | null, c) => {
               const drop = landing.get(c);
@@ -159,7 +160,7 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
                   className={`connect4-cell${legal ? " legal" : ""}${isLastMove ? " last-move" : ""}`}
                   onClick={() => handleCellClick(c)}
                   disabled={!columnOpen || disc !== null || !canAct()}
-                  aria-label={`${r}-${c}${disc ? ` ${disc}` : legal ? " 可落子" : ""}`}
+                  aria-label={`${r}-${c}${disc ? ` ${disc}` : legal ? ` ${t("cell.drop")}` : ""}`}
                 >
                   {disc && <span className={`stone ${disc}`} />}
                   {!disc && isPreview && <span className={`stone ${currentPlayer} preview`} />}
@@ -182,10 +183,10 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="7 × 6 棋盤"
+        badge={t("badge.board", { size: "7 × 6" })}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -193,6 +194,17 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted"><p>{t("c4.rules")}</p></div>
+            <div className="legend">
+              <div>{t("c4.legendRed")}</div>
+              <div>{t("c4.legendBlack")}</div>
+              <div>{t("c4.legendWin")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             <strong>四子棋 Connect Four</strong>：
@@ -208,6 +220,8 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
           <div>⚫ 黑子 (Black)：後行方 (Second)</div>
           <div>🏆 連四勝，滿盤和 (Four wins, full board draws)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );

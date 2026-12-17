@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Player } from "../../core/game/types";
 import { useI18n } from "../../i18n";
+import { presentNotation } from "../../i18n/present";
 
 export interface FormattedMove {
   readonly player: Player;
@@ -25,7 +26,7 @@ export function MoveHistory({
   isReplayMode = false,
 }: MoveHistoryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   useEffect(() => {
     if (containerRef.current && !isReplayMode) {
@@ -44,7 +45,7 @@ export function MoveHistory({
 
       <div className="move-history-list" ref={containerRef}>
         {moves.length === 0 ? (
-          <div className="move-history-empty">尚未落子</div>
+          <div className="move-history-empty">{t("history.empty")}</div>
         ) : (
           moves.map((item, index) => {
             const isActive =
@@ -52,6 +53,7 @@ export function MoveHistory({
                 ? index === activeStep - 1
                 : index === moves.length - 1;
             const moveNum = index + 1;
+            const notation = presentNotation(locale, item.notation);
             return (
               <div
                 key={index}
@@ -74,7 +76,7 @@ export function MoveHistory({
                 tabIndex={isReplayMode ? 0 : undefined}
                 aria-label={
                   isReplayMode
-                    ? `第 ${moveNum} 步：${formatPlayer(item.player)} ${item.notation}`
+                    ? t("history.stepAria", { n: moveNum, player: formatPlayer(item.player), notation })
                     : undefined
                 }
               >
@@ -82,7 +84,7 @@ export function MoveHistory({
                 <span className={`move-badge ${item.player}`}>
                   {formatPlayer(item.player)}
                 </span>
-                <span className="move-notation">{item.notation}</span>
+                <span className="move-notation">{notation}</span>
               </div>
             );
           })

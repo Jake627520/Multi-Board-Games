@@ -14,20 +14,21 @@ import { type GameMode } from "./GameModeSelector";
 import { BoardSidePanel } from "./BoardSidePanel";
 import type { AiLevel } from "./AiLevelSelector";
 import type { BoardProps } from "../board-props";
+import { useI18n } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { chineseCheckersMoveCells } from "../move-cells";
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "red", label: "🔴 紅子（先手）" },
-  { id: "black", label: "⚫ 黑子（後手）" },
-];
-
 export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "red" as const, label: t("side.redStoneFirst") },
+    { id: "black" as const, label: t("side.blackStoneSecond") },
+  ];
   const [saved] = useState(() =>
     loadSavedUi(
       "chinese-checkers",
-      AVAILABLE_PLAYERS.map((player) => player.id),
+      ["red", "black"],
     ),
   );
   const [aiLevel, setAiLevel] = useState<AiLevel>(saved.aiLevel ?? "l1");
@@ -147,7 +148,7 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (player: string) => (player === "red" ? "紅子 (Red)" : "黑子 (Black)");
+  const formatPlayer = (player: string) => (player === "red" ? t("fp.redPiece") : t("fp.blackPiece"));
 
   return (
     <section className="game-layout">
@@ -165,7 +166,7 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
           formatPlayer={formatPlayer}
         />
 
-        <div className="star-board" data-testid="chinese-checkers-board" role="grid" aria-label="121 洞跳棋星盤">
+        <div className="star-board" data-testid="chinese-checkers-board" role="grid" aria-label={t("cc.boardAria")}>
           {CELLS.map((cell) => {
             const occupant = viewState.holes[cell.id] as CheckersPlayer | null;
             const legal = destinations.has(cell.id);
@@ -182,7 +183,7 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
                 style={{ left: `${((cell.x + 14) / 28) * 100}%`, top: `${((cell.y + 1) / 18) * 100}%` }}
                 onClick={() => handleHoleClick(cell.id)}
                 disabled={!own && !legal}
-                aria-label={`${cell.row}-${cell.col}${occupant ? ` ${occupant}` : legal ? " 可走" : ""}`}
+                aria-label={`${cell.row}-${cell.col}${occupant ? ` ${occupant}` : legal ? ` ${t("cell.step")}` : ""}`}
               >
                 {occupant && <span className={`stone ${occupant}`} />}
                 {!occupant && isPreview && <span className={`stone ${currentPlayer} preview`} />}
@@ -204,10 +205,10 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="121 洞星盤"
+        badge={t("badge.checkers")}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -215,6 +216,17 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted"><p>{t("cc.rules")}</p></div>
+            <div className="legend">
+              <div>{t("cc.legendRed")}</div>
+              <div>{t("cc.legendBlack")}</div>
+              <div>{t("cc.legendWin")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             <strong>跳棋 Chinese Checkers</strong>：
@@ -230,6 +242,8 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
           <div>⚫ 黑子 (Black)：上角出發 (Top)</div>
           <div>🏆 走滿對面十洞者勝 (Fill the far corner)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );

@@ -43,7 +43,7 @@ export function SoundControls() {
           step={1}
           value={volume}
           data-testid="sound-volume"
-          aria-label="音量 Volume"
+          aria-label={t("sound.slider")}
           onChange={(event) => {
             unlockAudio();
             const next = Number(event.target.value);

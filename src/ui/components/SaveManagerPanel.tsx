@@ -100,7 +100,7 @@ export function SaveManagerPanel({
                 <div className="save-meta">
                   <strong className="save-title">{s.name}</strong>
                   <span className="save-sub">
-                    {new Date(s.savedAt).toLocaleString()} · 共 {s.moveCount} 步
+                    {new Date(s.savedAt).toLocaleString()} · {t("save.moves", { count: s.moveCount })}
                   </span>
                 </div>
                 <div className="save-actions">

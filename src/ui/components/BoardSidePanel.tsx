@@ -120,10 +120,10 @@ export function BoardSidePanel({
 
   return (
     <aside className="side-panel">
-      {latinName && (
+      {locale !== "en" && latinName && (
         <span className="latin-name">{latinName}</span>
       )}
-      <h2>{name}</h2>
+      <h2>{locale === "en" && latinName ? latinName : name}</h2>
       <p className="engine-badge">{badge}</p>
 
       {isReplayMode ? (

@@ -12,6 +12,8 @@ const ACTION_KEYS = {
   切換對戰模式: "confirm.mode",
   更換執方: "confirm.side",
   載入存檔: "confirm.load",
+  更換先後手: "confirm.first",
+  更換規則模式: "confirm.rules",
 } as const;
 
 export function confirmDiscardGame(inProgress: boolean, action: string): boolean {

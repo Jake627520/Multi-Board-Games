@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createSnakeEngine, type Direction, type SnakeInput, type SnakeState } from "../../games/snake/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { cueSnake } from "../sound/arcade-cues";
 import { ArcadeShell } from "./ArcadeShell";
@@ -19,6 +20,7 @@ function started(state: SnakeState): boolean {
 }
 
 export function SnakeBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
   const mode = initialMode === "pvp" ? "versus" : "solo";
   const heldRef = useRef<SnakeInput>(held);
   const rootRef = useRef<HTMLElement>(null);
@@ -85,54 +87,54 @@ export function SnakeBoard({ onProgressChange, initialMode }: BoardProps) {
   const best = Math.max(stats.bestScore ?? 0, ...state.snakes.map((snake) => snake.score));
   const scoreLabel =
     state.mode === "versus"
-      ? `甲 ${state.snakes[0]?.score ?? 0} · 乙 ${state.snakes[1]?.score ?? 0}`
-      : `分數 ${state.snakes[0]?.score ?? 0}`;
+      ? t("snake.versus", { a: state.snakes[0]?.score ?? 0, b: state.snakes[1]?.score ?? 0 })
+      : t("snake.score", { score: state.snakes[0]?.score ?? 0 });
   const status =
     state.phase === "paused"
-      ? "已暫停。"
+      ? t("arcade.paused")
       : state.phase === "over"
         ? state.mode === "versus"
           ? state.winner === 0
-            ? "甲方勝。"
+            ? t("snake.aWins")
             : state.winner === 1
-              ? "乙方勝。"
-              : "同時撞上。"
-          : "撞上了。"
+              ? t("snake.bWins")
+              : t("snake.tie")
+          : t("snake.crash")
         : state.mode === "versus"
-          ? "甲用方向鍵，乙用 W A S D。吃得越多越快。P 暫停。"
-          : "方向鍵轉彎。吃到食物會變長、變快。P 暫停。";
+          ? t("snake.helpVersus")
+          : t("snake.help");
 
   const turn = (player: 0 | 1, dir: Direction) => () => apply({ kind: "turn", player, dir });
 
   return (
     <ArcadeShell
       gameId="snake"
-      latin="Snake"
-      title="貪食蛇"
+      latin={locale === "en" ? "" : "Snake"}
+      title={locale === "en" ? "Snake" : "貪食蛇"}
       status={status}
       scoreLabel={scoreLabel}
-      stats={`已玩 ${stats.plays} 局 · 最高 ${best}`}
+      stats={t("arcade.played", { plays: stats.plays, best })}
       stageWidth={stage.width}
       rootRef={rootRef}
       canvasRef={canvasRef}
     >
-      <button type="button" data-testid="snake-up" onClick={turn(0, "up")}>上</button>
-      <button type="button" data-testid="snake-left" onClick={turn(0, "left")}>左</button>
-      <button type="button" data-testid="snake-down" onClick={turn(0, "down")}>下</button>
-      <button type="button" data-testid="snake-right" onClick={turn(0, "right")}>右</button>
+      <button type="button" data-testid="snake-up" onClick={turn(0, "up")}>{t("btn.up")}</button>
+      <button type="button" data-testid="snake-left" onClick={turn(0, "left")}>{t("btn.left")}</button>
+      <button type="button" data-testid="snake-down" onClick={turn(0, "down")}>{t("btn.down")}</button>
+      <button type="button" data-testid="snake-right" onClick={turn(0, "right")}>{t("btn.right")}</button>
       {state.mode === "versus" && (
         <>
-          <button type="button" data-testid="snake-p2-up" onClick={turn(1, "up")}>乙上</button>
-          <button type="button" data-testid="snake-p2-left" onClick={turn(1, "left")}>乙左</button>
-          <button type="button" data-testid="snake-p2-down" onClick={turn(1, "down")}>乙下</button>
-          <button type="button" data-testid="snake-p2-right" onClick={turn(1, "right")}>乙右</button>
+          <button type="button" data-testid="snake-p2-up" onClick={turn(1, "up")}>{t("snake.bUp")}</button>
+          <button type="button" data-testid="snake-p2-left" onClick={turn(1, "left")}>{t("snake.bLeft")}</button>
+          <button type="button" data-testid="snake-p2-down" onClick={turn(1, "down")}>{t("snake.bDown")}</button>
+          <button type="button" data-testid="snake-p2-right" onClick={turn(1, "right")}>{t("snake.bRight")}</button>
         </>
       )}
       <button type="button" data-testid="snake-pause" onClick={() => apply({ kind: "pause" })}>
-        {state.phase === "paused" ? "繼續" : "暫停"}
+        {state.phase === "paused" ? t("btn.resume") : t("btn.pause")}
       </button>
       <button type="button" data-testid="snake-new" onClick={() => session.restart(engine.initialize({ seed: seed(), mode: state.mode }))}>
-        新遊戲
+        {t("btn.new")}
       </button>
     </ArcadeShell>
   );

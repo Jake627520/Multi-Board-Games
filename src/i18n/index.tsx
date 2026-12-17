@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ORIGINAL_MESSAGES } from "./original-games";
 
 export type Locale = "zh-Hant" | "en";
 
@@ -125,6 +126,7 @@ const MESSAGES = {
   "player.red": { "zh-Hant": "紅方", en: "Red" },
   "player.black": { "zh-Hant": "黑方", en: "Black" },
   "player.white": { "zh-Hant": "白方", en: "White" },
+  ...ORIGINAL_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof MESSAGES;
@@ -171,6 +173,10 @@ export function I18nProvider({ children }: { readonly children: ReactNode }) {
     } catch {
       /* 隱私模式無法記住語言時，這一頁仍然用目前選擇。 */
     }
+    return () => {
+      activeLocale = "zh-Hant";
+      document.documentElement.lang = "zh-Hant";
+    };
   }, [locale]);
   const value = useMemo<I18nValue>(
     () => ({

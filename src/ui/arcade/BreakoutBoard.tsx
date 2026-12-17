@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createBreakoutEngine, type BreakoutInput, type BreakoutState } from "../../games/breakout/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { cueBreakout } from "../sound/arcade-cues";
 import { ArcadeShell, HoldButton } from "./ArcadeShell";
@@ -14,6 +15,7 @@ function started(state: BreakoutState): boolean {
 }
 
 export function BreakoutBoard({ onProgressChange }: BoardProps) {
+  const { t, locale } = useI18n();
   const heldRef = useRef<BreakoutInput>({ kind: "held", dir: 0 });
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -75,37 +77,37 @@ export function BreakoutBoard({ onProgressChange }: BoardProps) {
   const best = Math.max(stats.bestScore ?? 0, state.score);
   const status =
     state.phase === "paused"
-      ? "已暫停。"
+      ? t("arcade.paused")
       : state.phase === "won"
-        ? "三關都清完了。"
+        ? t("breakout.clear")
         : state.phase === "over"
-          ? "球用完了。"
+          ? t("breakout.lost")
           : state.phase === "ready"
-            ? `第 ${state.level} 關。左右移動，空白鍵發球。`
-            : `第 ${state.level} 關。命 ${state.lives}。P 暫停。`;
+            ? t("breakout.ready", { level: state.level })
+            : t("breakout.play", { level: state.level, lives: state.lives });
 
   return (
     <ArcadeShell
       gameId="breakout"
-      latin="Breakout"
-      title="打磚塊"
+      latin={locale === "en" ? "" : "Breakout"}
+      title={locale === "en" ? "Breakout" : "打磚塊"}
       status={status}
-      scoreLabel={`分數 ${state.score} · 命 ${state.lives}`}
-      stats={`已玩 ${stats.plays} 局 · 勝 ${stats.wins} · 最高 ${best}`}
+      scoreLabel={t("breakout.score", { score: state.score, lives: state.lives })}
+      stats={t("breakout.stats", { plays: stats.plays, wins: stats.wins, best })}
       stageWidth={breakoutStage().width}
       rootRef={rootRef}
       canvasRef={canvasRef}
     >
-      <HoldButton testId="breakout-left" label="左" onDown={() => setDir(-1)} onUp={() => setDir(0)} />
-      <HoldButton testId="breakout-right" label="右" onDown={() => setDir(1)} onUp={() => setDir(0)} />
+      <HoldButton testId="breakout-left" label={t("btn.left")} onDown={() => setDir(-1)} onUp={() => setDir(0)} />
+      <HoldButton testId="breakout-right" label={t("btn.right")} onDown={() => setDir(1)} onUp={() => setDir(0)} />
       <button type="button" data-testid="breakout-launch" onClick={() => apply({ kind: "launch" })}>
-        發球
+        {t("breakout.serve")}
       </button>
       <button type="button" data-testid="breakout-pause" onClick={() => apply({ kind: "pause" })}>
-        {state.phase === "paused" ? "繼續" : "暫停"}
+        {state.phase === "paused" ? t("btn.resume") : t("btn.pause")}
       </button>
       <button type="button" data-testid="breakout-new" onClick={() => session.restart(engine.initialize())}>
-        新遊戲
+        {t("btn.new")}
       </button>
     </ArcadeShell>
   );

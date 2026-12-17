@@ -3,6 +3,7 @@ import { peekDailyDate, peekDailySeed } from "../../core/daily/challenge";
 import { readPuzzleStats, writePuzzleStats } from "../../core/puzzle/storage";
 import { createSudokuEngine, sudokuConflicts, type SudokuInput, type SudokuState } from "../../games/sudoku/engine";
 import { useI18n } from "../../i18n";
+import { presentPhrase } from "../../i18n/present";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -13,7 +14,7 @@ function started(state: SudokuState): boolean {
 }
 
 export function SudokuBoard({ onProgressChange }: BoardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [daily] = useState(() => ({ seed: peekDailySeed("sudoku"), date: peekDailyDate("sudoku") }));
   const fresh = useCallback(() => engine.initialize({ seed: daily.seed ?? (Date.now() >>> 0 || 1) }), [daily.seed]);
   const session = usePuzzleSession({ engine, createInitial: fresh, started, onProgressChange });
@@ -39,7 +40,14 @@ export function SudokuBoard({ onProgressChange }: BoardProps) {
 
   const conflicts = sudokuConflicts(session.state.grid);
   const stats = readPuzzleStats("sudoku");
-  const message = engine.validate(session.state).message || (notes ? "候選模式：點數字記下可能。" : "選一格，再點數字。");
+  const validated = engine.validate(session.state).message;
+  const message = session.state.message
+    ? presentPhrase(locale, session.state.message)
+    : validated
+      ? presentPhrase(locale, validated)
+      : notes
+        ? t("sudoku.noteMode")
+        : t("sudoku.help");
 
   return (
     <section className="puzzle-layout" data-testid="sudoku-board">
@@ -47,15 +55,15 @@ export function SudokuBoard({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">Sudoku</div>
-            <h2>數獨</h2>
+            {locale === "zh-Hant" && <div className="latin-name">Sudoku</div>}
+            <h2>{t("sudoku.title")}</h2>
           </div>
           <div className="puzzle-scores">
-            <span>提示 {session.state.hintsUsed}</span>
+            <span>{t("sudoku.hints", { n: session.state.hintsUsed })}</span>
           </div>
         </header>
         <p className="puzzle-status" data-testid="sudoku-status" role="status">
-          {session.state.message || message}
+          {message}
         </p>
         <div className="sudoku-board" role="grid">
           {session.state.grid.map((value, index) => {
@@ -95,27 +103,27 @@ export function SudokuBoard({ onProgressChange }: BoardProps) {
             </button>
           ))}
           <button type="button" data-testid="sudoku-erase" onClick={() => play({ type: "digit", index: selected, digit: 0 })}>
-            清除
+            {t("sudoku.erase")}
           </button>
           <button type="button" className={notes ? "active" : undefined} data-testid="sudoku-notes" aria-pressed={notes} onClick={() => setNotes((value) => !value)}>
-            筆記
+            {t("sudoku.notes")}
           </button>
           <button type="button" data-testid="sudoku-undo" onClick={() => play({ type: "undo" })}>
-            悔棋
+            {t("status.undo")}
           </button>
           <button type="button" data-testid="sudoku-hint" onClick={() => play({ type: "hint" })}>
-            提示
+            {t("btn.hint")}
           </button>
           <button type="button" data-testid="sudoku-check" onClick={() => play({ type: "check" })}>
-            檢查
+            {t("sudoku.check")}
           </button>
           <button type="button" data-testid="sudoku-new" onClick={() => session.restart(fresh())}>
-            新題
+            {t("sudoku.new")}
           </button>
         </div>
         <p className="puzzle-stats" data-testid="puzzle-stats">
-          解出 {stats.wins}/{stats.plays}
-          {stats.bestTimeMs !== undefined ? ` · 最快 ${Math.floor(stats.bestTimeMs / 1000)} 秒` : ""}
+          {t("sudoku.stats", { wins: stats.wins, plays: stats.plays })}
+          {stats.bestTimeMs !== undefined ? t("sudoku.best", { sec: Math.floor(stats.bestTimeMs / 1000) }) : ""}
         </p>
       </div>
     </section>

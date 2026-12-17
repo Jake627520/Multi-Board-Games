@@ -14,27 +14,39 @@ import { type GameMode } from "./GameModeSelector";
 import { BoardSidePanel } from "./BoardSidePanel";
 import type { AiLevel } from "./AiLevelSelector";
 import type { BoardProps } from "../board-props";
+import { useI18n, type MessageKey } from "../../i18n";
+import { presentNotation } from "../../i18n/present";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { jungleMoveCells } from "../move-cells";
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "black", label: "⚫ 黑方（先手）" },
-  { id: "red", label: "🔴 紅方（後手）" },
-];
-
-function terrainName(row: number, col: number): string {
-  if (denOwner(row, col)) return " 獸穴";
-  if (trapOwner(row, col)) return " 陷阱";
-  if (isRiver(row, col)) return " 河流";
-  return "";
-}
+const ANIMAL_KEY: Record<JunglePiece["animal"], MessageKey> = {
+  rat: "jungle.animal.rat",
+  cat: "jungle.animal.cat",
+  dog: "jungle.animal.dog",
+  wolf: "jungle.animal.wolf",
+  leopard: "jungle.animal.leopard",
+  tiger: "jungle.animal.tiger",
+  lion: "jungle.animal.lion",
+  elephant: "jungle.animal.elephant",
+};
 
 export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "black" as const, label: t("side.jungleBlack") },
+    { id: "red" as const, label: t("side.jungleRed") },
+  ];
+  const terrainName = (row: number, col: number): string => {
+    if (denOwner(row, col)) return ` ${t("jungle.den")}`;
+    if (trapOwner(row, col)) return ` ${t("jungle.trap")}`;
+    if (isRiver(row, col)) return ` ${t("jungle.river")}`;
+    return "";
+  };
   const [saved] = useState(() =>
     loadSavedUi(
       "jungle",
-      AVAILABLE_PLAYERS.map((player) => player.id),
+      ["black", "red"],
     ),
   );
   const [aiLevel, setAiLevel] = useState<AiLevel>(saved.aiLevel ?? "l1");
@@ -156,7 +168,7 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (player: string) => (player === "black" ? "黑方 (Black)" : "紅方 (Red)");
+  const formatPlayer = (player: string) => (player === "black" ? t("fp.black") : t("fp.red"));
 
   return (
     <section className="game-layout">
@@ -174,7 +186,7 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
           formatPlayer={formatPlayer}
         />
 
-        <div className="jungle-board" data-testid="jungle-board" role="grid" aria-label="7x9 鬥獸棋盤">
+        <div className="jungle-board" data-testid="jungle-board" role="grid" aria-label={t("jungle.boardAria")}>
           {viewState.board.map((row, r) =>
             row.map((animal: JunglePiece | null, c) => {
               const key = `${r},${c}`;
@@ -196,10 +208,10 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
                   className={`jungle-cell${terrain ? ` ${terrain}` : ""}${legal ? " legal" : ""}${isSelected ? " selected" : ""}${isLastMove ? " last-move" : ""}`}
                   onClick={() => handleSquareClick(r, c)}
                   disabled={!own && !legal}
-                  aria-label={`${r}-${c}${animal ? ` ${animal.player} ${ANIMAL_LABEL[animal.animal]}` : legal ? " 可走" : terrainName(r, c)}`}
+                  aria-label={`${r}-${c}${animal ? ` ${animal.player} ${locale === "en" ? t(ANIMAL_KEY[animal.animal]) : ANIMAL_LABEL[animal.animal]}` : legal ? ` ${t("cell.step")}` : terrainName(r, c)}`}
                 >
                   {animal && (
-                    <span className={`piece ${animal.player}`} data-rank={ANIMAL_LABEL[animal.animal]}>
+                    <span className={`piece ${animal.player}`} data-rank={ANIMAL_LABEL[animal.animal]} data-piece-glyph="">
                       {ANIMAL_LABEL[animal.animal]}
                     </span>
                   )}
@@ -211,10 +223,10 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
 
         {tapConfirm.pending && (
           <TapConfirmBar
-            label={`${formatPlayer(currentPlayer)} → ${toJungleNotation(
+            label={`${formatPlayer(currentPlayer)} → ${presentNotation(locale, toJungleNotation(
               tapConfirm.pending,
               viewState.board[tapConfirm.pending.from.row][tapConfirm.pending.from.col],
-            )}`}
+            ))}`}
             onConfirm={tapConfirm.confirmPending}
             onCancel={tapConfirm.cancelPending}
           />
@@ -225,10 +237,10 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="7 × 9 棋盤"
+        badge={t("badge.board", { size: "7 × 9" })}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -236,6 +248,17 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted"><p>{t("jungle.rules")}</p></div>
+            <div className="legend">
+              <div>{t("jungle.legendBlack")}</div>
+              <div>{t("jungle.legendRed")}</div>
+              <div>{t("jungle.legendWin")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             <strong>鬥獸棋 Jungle</strong>：
@@ -251,6 +274,8 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
           <div>🔴 紅方 (Red)：後手，在下方 (Second, bottom)</div>
           <div>🏆 入對方獸穴勝；無步可走負 (Den, or no move)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );
