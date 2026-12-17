@@ -24,7 +24,11 @@ export type GameId =
   | "minesweeper"
   | "sudoku"
   | "memory"
-  | "wordle";
+  | "wordle"
+  | "tetris"
+  | "snake"
+  | "breakout"
+  | "pong";
 
 export interface Position {
   readonly row: number;

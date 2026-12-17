@@ -35,6 +35,10 @@ describe("Reversi engine, save, and replay", () => {
       "sudoku",
       "memory",
       "wordle",
+      "tetris",
+      "snake",
+      "breakout",
+      "pong",
     ]);
     expect(plugins.getManifest("reversi")?.runtime).toBe("turn-based");
     const loaded = await plugins.load("reversi");

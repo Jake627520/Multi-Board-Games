@@ -1,16 +1,21 @@
 import type { GameEngine } from "../core/game/types";
 import { PluginRegistry } from "../core/plugin/registry";
 import type { PuzzleEngine } from "../core/puzzle/types";
+import type { RealtimeEngine } from "../core/realtime/types";
 import { game2048Manifest } from "./2048/manifest";
 import { banqiManifest } from "./banqi/manifest";
+import { breakoutManifest } from "./breakout/manifest";
 import { gomokuManifest } from "./gomoku/manifest";
 import { chineseCheckersManifest } from "./chinese-checkers/manifest";
 import { connect4Manifest } from "./connect4/manifest";
 import { jungleManifest } from "./jungle/manifest";
 import { memoryManifest } from "./memory/manifest";
 import { minesweeperManifest } from "./minesweeper/manifest";
+import { pongManifest } from "./pong/manifest";
 import { reversiManifest } from "./reversi/manifest";
+import { snakeManifest } from "./snake/manifest";
 import { sudokuManifest } from "./sudoku/manifest";
+import { tetrisManifest } from "./tetris/manifest";
 import { wordleManifest } from "./wordle/manifest";
 import { xiangqiManifest } from "./xiangqi/manifest";
 
@@ -22,6 +27,10 @@ function asEngine<State, Move, ViewState>(
 
 function asPuzzle<State, Input>(engine: PuzzleEngine<State, Input>): PuzzleEngine<unknown, unknown> {
   return engine as PuzzleEngine<unknown, unknown>;
+}
+
+function asRealtime<State, Input, Frame>(engine: RealtimeEngine<State, Input, Frame>): RealtimeEngine<unknown, unknown, unknown> {
+  return engine as RealtimeEngine<unknown, unknown, unknown>;
 }
 
 /**
@@ -77,6 +86,22 @@ export function createPluginRegistry(): PluginRegistry {
   registry.register({
     manifest: wordleManifest,
     load: () => import("./wordle/engine").then((module) => asPuzzle(module.createWordleEngine())),
+  });
+  registry.register({
+    manifest: tetrisManifest,
+    load: () => import("./tetris/engine").then((module) => asRealtime(module.createTetrisEngine())),
+  });
+  registry.register({
+    manifest: snakeManifest,
+    load: () => import("./snake/engine").then((module) => asRealtime(module.createSnakeEngine())),
+  });
+  registry.register({
+    manifest: breakoutManifest,
+    load: () => import("./breakout/engine").then((module) => asRealtime(module.createBreakoutEngine())),
+  });
+  registry.register({
+    manifest: pongManifest,
+    load: () => import("./pong/engine").then((module) => asRealtime(module.createPongEngine())),
   });
   return registry;
 }

@@ -32,6 +32,14 @@ export function loadBoard(id: GameId): Promise<ComponentType<BoardProps>> {
       return import("./puzzles/MemoryBoard").then((module) => module.MemoryBoard);
     case "wordle":
       return import("./puzzles/WordleBoard").then((module) => module.WordleBoard);
+    case "tetris":
+      return import("./arcade/TetrisBoard").then((module) => module.TetrisBoard);
+    case "snake":
+      return import("./arcade/SnakeBoard").then((module) => module.SnakeBoard);
+    case "breakout":
+      return import("./arcade/BreakoutBoard").then((module) => module.BreakoutBoard);
+    case "pong":
+      return import("./arcade/PongBoard").then((module) => module.PongBoard);
     default: {
       const unknownId: never = id;
       return Promise.reject(new Error(`No board registered for ${String(unknownId)}`));

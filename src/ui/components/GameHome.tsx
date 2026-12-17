@@ -120,6 +120,35 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
       </span>
     );
   }
+  if (gameId === "tetris") {
+    return (
+      <span className="card-thumb thumb-tetris" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    );
+  }
+  if (gameId === "snake") {
+    return <span className="card-thumb thumb-snake" aria-hidden="true" />;
+  }
+  if (gameId === "breakout") {
+    return (
+      <span className="card-thumb thumb-breakout" aria-hidden="true">
+        <span />
+        <span />
+      </span>
+    );
+  }
+  if (gameId === "pong") {
+    return (
+      <span className="card-thumb thumb-pong" aria-hidden="true">
+        <span />
+        <span />
+      </span>
+    );
+  }
   if (gameId === "banqi") {
     return (
       <span className="card-thumb thumb-banqi" aria-hidden="true">
@@ -155,9 +184,9 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
       )}
 
       <p className="home-lede">
-        <span>棋類、謎題、休閒。選一種開始，或接續上一局。</span>
+        <span>棋類、謎題、休閒、街機。選一種開始，或接續上一局。</span>
         <span className="home-lede-en">
-          Board games, puzzles, and casual games. Choose one, or resume the last one.
+          Board games, puzzles, casual games, and arcade games. Choose one, or resume the last one.
         </span>
       </p>
 
@@ -227,6 +256,53 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                     >
                       <span className="mode-entry-zh">雙人</span>
                       <span className="mode-entry-en">Two Players</span>
+                    </button>
+                  )}
+                </div>
+              ) : game.runtime === "realtime" ? (
+                <div
+                  className={`card-modes${
+                    [game.capabilities.includes("singlePlayer"), game.capabilities.includes("localMultiplayer"), game.capabilities.includes("ai")].filter(Boolean).length === 1
+                      ? " single"
+                      : ""
+                  }`}
+                  role="group"
+                  aria-label={resumable ? `${game.name}：開新局` : `${game.name}：開始`}
+                >
+                  {game.capabilities.includes("singlePlayer") && (
+                    <button
+                      type="button"
+                      className="mode-entry"
+                      data-testid={`play-solo-${game.id}`}
+                      aria-label={`開始 ${game.name} Play`}
+                      onClick={() => onNewGame(game.id)}
+                    >
+                      <span className="mode-entry-zh">開始</span>
+                      <span className="mode-entry-en">Play</span>
+                    </button>
+                  )}
+                  {game.capabilities.includes("localMultiplayer") && (
+                    <button
+                      type="button"
+                      className="mode-entry"
+                      data-testid={`play-pvp-${game.id}`}
+                      aria-label={`雙人 ${game.name} Two Players`}
+                      onClick={() => onNewGame(game.id, "pvp")}
+                    >
+                      <span className="mode-entry-zh">雙人</span>
+                      <span className="mode-entry-en">Two Players</span>
+                    </button>
+                  )}
+                  {game.capabilities.includes("ai") && (
+                    <button
+                      type="button"
+                      className="mode-entry"
+                      data-testid={`play-pve-${game.id}`}
+                      aria-label={`對戰電腦 ${game.name} vs Computer`}
+                      onClick={() => onNewGame(game.id, "pve")}
+                    >
+                      <span className="mode-entry-zh">對戰電腦</span>
+                      <span className="mode-entry-en">vs Computer</span>
                     </button>
                   )}
                 </div>

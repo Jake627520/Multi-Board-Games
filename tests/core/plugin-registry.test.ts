@@ -72,9 +72,9 @@ describe("Plugin registry", () => {
     const registry = createPluginRegistry();
     const engines = createGameRegistry().list();
     const manifests = registry.listManifests();
-    expect(manifests.filter((manifest) => manifest.runtime !== "puzzle").map((manifest) => manifest.id)).toEqual(
-      engines.map((engine) => engine.id),
-    );
+    expect(
+      manifests.filter((manifest) => manifest.runtime === "turn-based" || manifest.runtime === "hidden-info").map((manifest) => manifest.id),
+    ).toEqual(engines.map((engine) => engine.id));
     expect(manifests.filter((manifest) => manifest.runtime === "puzzle").map((manifest) => manifest.id)).toEqual([
       "2048",
       "minesweeper",
@@ -82,9 +82,15 @@ describe("Plugin registry", () => {
       "memory",
       "wordle",
     ]);
+    expect(manifests.filter((manifest) => manifest.runtime === "realtime").map((manifest) => manifest.id)).toEqual([
+      "tetris",
+      "snake",
+      "breakout",
+      "pong",
+    ]);
 
     for (const manifest of manifests) {
-      if (manifest.runtime === "puzzle") {
+      if (manifest.runtime === "puzzle" || manifest.runtime === "realtime") {
         expect(engines.some((engine) => engine.id === manifest.id)).toBe(false);
         continue;
       }
@@ -114,7 +120,7 @@ describe("Plugin registry", () => {
     expect(registry.getLoadState("banqi")?.status).toBe("ready");
   });
 
-  it("loads a puzzle engine and does not call the loader for realtime", async () => {
+  it("loads a puzzle engine and a realtime engine, and rejects the wrong engine kind", async () => {
     const puzzle = {
       id: "2048" as const,
       name: "2048",
@@ -139,17 +145,44 @@ describe("Plugin registry", () => {
       expect("getLegalMoves" in loaded.runtime.engine).toBe(false);
     }
 
-    const loadRealtime = vi.fn(() => Promise.resolve(asEngine(createXiangqiEngine())));
+    const realtime = {
+      id: "pong" as const,
+      name: "乒乓球",
+      stepMs: 16,
+      initialize: () => ({ n: 1 }),
+      input: (state: { n: number }) => state,
+      update: (state: { n: number }) => state,
+      render: (state: { n: number }) => state,
+      pause: (state: { n: number }) => state,
+      suspended: () => false,
+      serialize: () => "{}",
+      deserialize: () => ({ n: 1 }),
+    };
+    const loadRealtime = vi.fn(() => Promise.resolve(realtime));
     const realtimeRegistry = new PluginRegistry();
     realtimeRegistry.register({
-      manifest: { ...xiangqiManifest, runtime: "realtime" },
+      manifest: { ...xiangqiManifest, id: "pong", name: "乒乓球", runtime: "realtime", category: "arcade" },
       load: loadRealtime,
     });
-    const outcome = await realtimeRegistry.load("xiangqi");
+    const realtimeLoaded = await realtimeRegistry.load("pong");
+    expect(loadRealtime).toHaveBeenCalledOnce();
+    expect(realtimeLoaded.ok).toBe(true);
+    if (realtimeLoaded.ok && realtimeLoaded.runtime.kind === "realtime") {
+      expect(realtimeLoaded.runtime.engine.initialize()).toEqual({ n: 1 });
+      expect("getLegalMoves" in realtimeLoaded.runtime.engine).toBe(false);
+    }
+
+    const loadWrong = vi.fn(() => Promise.resolve(asEngine(createXiangqiEngine())));
+    const wrongRegistry = new PluginRegistry();
+    wrongRegistry.register({
+      manifest: { ...xiangqiManifest, runtime: "realtime" },
+      load: loadWrong,
+    });
+    const outcome = await wrongRegistry.load("xiangqi");
+    expect(loadWrong).toHaveBeenCalledOnce();
     expect(outcome.ok).toBe(false);
-    if (!outcome.ok) expect(outcome.error.message).toBe('Runtime "realtime" is not implemented');
-    expect(loadRealtime).not.toHaveBeenCalled();
-    expect(realtimeRegistry.getLoadState("xiangqi")?.status).toBe("failed");
+    if (!outcome.ok) expect(outcome.error.message).toContain("did not provide a realtime engine");
+    expect(wrongRegistry.getLoadState("xiangqi")?.status).toBe("failed");
   });
 
   it("rejects a puzzle manifest whose loader returns a board engine", async () => {

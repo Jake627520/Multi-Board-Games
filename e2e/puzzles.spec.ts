@@ -10,7 +10,7 @@ test.describe("Puzzle and casual games", () => {
 
   test("2048: suggestion, undo, and resume. The run is not played to 2048", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".game-card")).toHaveCount(12);
+    await expect(page.locator(".game-card")).toHaveCount(16);
     await expect(page.getByTestId("play-pve-2048")).toHaveCount(0);
     const solo = page.getByTestId("play-solo-2048");
     await expect(solo).toBeVisible();

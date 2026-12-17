@@ -51,9 +51,11 @@ openspec/
 │   ├── replay/spec.md              # Replay entry/stepping/isolation; what a Banqi replay shows
 │   ├── ai/spec.md                  # AiPlayer contract, observation boundary, per-game AIs, injectable RNG
 │   ├── autosave/spec.md            # Autosave slot, resume, home "continue", leave/discard confirmations
-│   ├── puzzle-runtime/spec.md      # Puzzle adapter, separate save/stats, realtime still absent
+│   ├── puzzle-runtime/spec.md      # Puzzle adapter and separate save/stats
 │   ├── puzzle-games/spec.md        # 2048, Minesweeper, Sudoku
 │   ├── casual-games/spec.md        # Memory Match, Wordle
+│   ├── realtime-runtime/spec.md    # Realtime adapter: fixed step, input, pause
+│   ├── arcade-games/spec.md        # Tetris, Snake, Breakout, Pong
 │   └── xiangqi/
 │       ├── board/spec.md           # 9x10 grid, coordinates, river, palaces
 │       ├── pieces/spec.md          # 7 piece types, 32 pieces, setup, colors
@@ -197,12 +199,26 @@ openspec/
     │   └── specs/
     │       └── puzzle-games/
     │           └── spec.md
-    └── 025-casual-games-pack/
+    ├── 025-casual-games-pack/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── casual-games/
+    │           └── spec.md
+    ├── 026-realtime-runtime/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── realtime-runtime/
+    │           └── spec.md
+    └── 027-arcade-games-pack/
         ├── proposal.md
         ├── design.md
         ├── tasks.md
         └── specs/
-            └── casual-games/
+            └── arcade-games/
                 └── spec.md
 ```
 

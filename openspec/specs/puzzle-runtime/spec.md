@@ -13,7 +13,7 @@ A puzzle engine exposes `initialize`, `input`, `validate`, and `complete`. `sugg
 
 The registry wraps a successful load as `{ kind: "puzzle", engine }`. `adaptEngine` still refuses to wrap a board engine as a puzzle. A puzzle manifest whose loader returns a board engine fails that id only, after the loader has been called.
 
-`realtime` remains unimplemented. Loading it fails with "not implemented" and does not call the loader.
+Realtime loading is specified in `openspec/specs/realtime-runtime/spec.md`. This spec does not define it.
 
 #### Scenario: Puzzle load
 
@@ -21,13 +21,6 @@ The registry wraps a successful load as `{ kind: "puzzle", engine }`. `adaptEngi
 - **When** the registry loads that id
 - **Then** the runtime kind is `puzzle`
 - **And** the engine is not required to expose `getLegalMoves`
-
-#### Scenario: Realtime
-
-- **Given** a manifest with runtime `realtime`
-- **When** the registry loads that id
-- **Then** the result is a failure
-- **And** the loader is not called
 
 ## 3. Storage
 

@@ -1,15 +1,20 @@
 import type { GameEngine, GameId } from "../game/types";
 import type { PuzzleEngine } from "../puzzle/types";
+import type { RealtimeEngine } from "../realtime/types";
 import { toError } from "./errors";
 import { validateManifest, type PluginManifest } from "./manifest";
-import { adaptEngine, adaptPuzzle, type GameRuntime } from "./runtime";
+import { adaptEngine, adaptPuzzle, adaptRealtime, type GameRuntime } from "./runtime";
 
 /**
  * 一筆插件：靜態 manifest，加上「建立這款遊戲自己的引擎」的 loader。
  * loader 不回傳通用 plugin 物件。runtime 由 registry 依 manifest 包上。
- * 棋類 loader 回傳 GameEngine；謎題 loader 回傳 PuzzleEngine。兩者不必實作對方的方法。
+ * 棋類 loader 回傳 GameEngine；謎題 loader 回傳 PuzzleEngine；街機 loader 回傳 RealtimeEngine。
+ * 三者不必實作彼此的方法。
  */
-export type PluginLoadable = GameEngine<unknown, unknown, unknown> | PuzzleEngine<unknown, unknown>;
+export type PluginLoadable =
+  | GameEngine<unknown, unknown, unknown>
+  | PuzzleEngine<unknown, unknown>
+  | RealtimeEngine<unknown, unknown, unknown>;
 
 export interface PluginRegistration {
   readonly manifest: PluginManifest;
@@ -122,13 +127,12 @@ export class PluginRegistry {
   private async runLoad(entry: Entry): Promise<PluginLoadOutcome> {
     const { manifest, load } = entry.registration;
     try {
-      // realtime 仍沒有迴圈。在呼叫 loader 之前拒絕，避免把未實作的遊戲載入進來。
-      if (manifest.runtime === "realtime") {
-        throw new Error(`Runtime "${manifest.runtime}" is not implemented`);
-      }
       const loaded = await load();
       if (manifest.runtime === "puzzle") {
         return { ok: true, runtime: adaptPuzzle(manifest, loaded) };
+      }
+      if (manifest.runtime === "realtime") {
+        return { ok: true, runtime: adaptRealtime(manifest, loaded as RealtimeEngine<unknown, unknown, unknown>) };
       }
       if (manifest.runtime !== "turn-based" && manifest.runtime !== "hidden-info") {
         throw new Error(`Runtime "${manifest.runtime}" is not implemented`);

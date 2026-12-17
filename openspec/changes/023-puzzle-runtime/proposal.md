@@ -1,5 +1,7 @@
 # Change Proposal: 023-puzzle-runtime
 
+Superseded for the realtime sentence by `openspec/specs/realtime-runtime/spec.md`. The rest of this proposal is historical.
+
 ## Why
 
 Milestone 2 needs puzzle games to load. `puzzle` was only a runtime name: the registry rejected it before calling the loader.

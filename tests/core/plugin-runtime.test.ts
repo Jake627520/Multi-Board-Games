@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameEngine, GameViewContext } from "../../src/core/game/types";
 import { GameSession } from "../../src/core/game/session";
-import { adaptEngine, adaptPuzzle } from "../../src/core/plugin/runtime";
+import { adaptEngine, adaptPuzzle, adaptRealtime } from "../../src/core/plugin/runtime";
+import type { RealtimeEngine } from "../../src/core/realtime/types";
 import type { PuzzleEngine } from "../../src/core/puzzle/types";
 import { createBanqiEngine } from "../../src/games/banqi/engine";
 import { banqiManifest } from "../../src/games/banqi/manifest";
@@ -95,13 +96,44 @@ describe("Runtime adapters", () => {
     );
   });
 
-  it("does not wrap a board engine as puzzle, and realtime has no adapter", () => {
+  it("does not wrap a board engine as puzzle or realtime", () => {
     const engine = createXiangqiEngine();
     expect(() => adaptEngine({ ...xiangqiManifest, runtime: "puzzle" }, engine)).toThrow(
       'Runtime "puzzle" does not use the board adapter',
     );
     expect(() => adaptEngine({ ...xiangqiManifest, runtime: "realtime" }, engine)).toThrow(
-      'Runtime "realtime" is not implemented',
+      'Runtime "realtime" does not use the board adapter',
+    );
+  });
+
+  it("wraps a realtime engine and refuses a board engine", () => {
+    const realtime = {
+      id: "pong" as const,
+      name: "乒乓球",
+      stepMs: 16,
+      initialize: () => ({ n: 0 }),
+      input: (state: { n: number }) => state,
+      update: (state: { n: number }) => ({ n: state.n + 1 }),
+      render: (state: { n: number }) => state,
+      pause: (state: { n: number }, _paused: boolean) => state,
+      suspended: () => false,
+      serialize: () => "{}",
+      deserialize: () => ({ n: 0 }),
+    } satisfies RealtimeEngine<{ n: number }, undefined, { n: number }>;
+    const runtime = adaptRealtime<{ n: number }, undefined, { n: number }>(
+      { ...xiangqiManifest, id: "pong", runtime: "realtime" },
+      realtime,
+    );
+    expect(runtime.kind).toBe("realtime");
+    expect(runtime.engine).toBe(realtime);
+    const stepped = runtime.advance({ state: realtime.initialize(), accumulatorMs: 0 }, 16, undefined);
+    expect(stepped.state.n).toBe(1);
+    expect(runtime.pause({ state: stepped.state, accumulatorMs: 4 }).accumulatorMs).toBe(0);
+    expect(() => adaptRealtime(xiangqiManifest, realtime)).toThrow(/not a realtime runtime/);
+    expect(() =>
+      adaptRealtime({ ...xiangqiManifest, id: "pong", runtime: "realtime" }, createXiangqiEngine() as never),
+    ).toThrow(
+      /did not provide a realtime engine/,
     );
   });
 });
