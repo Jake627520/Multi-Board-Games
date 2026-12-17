@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 
 /**
  * 觸控裝置「兩段式落子」的確認列：預覽座標 + 一個 ≥44×44 的「落子」大按鈕 + 「取消」。
@@ -17,9 +18,12 @@ export function TapConfirmBar({
   label,
   onConfirm,
   onCancel,
-  confirmLabel = "落子",
-  cancelLabel = "取消",
+  confirmLabel,
+  cancelLabel,
 }: TapConfirmBarProps) {
+  const { t } = useI18n();
+  const place = confirmLabel ?? t("tap.place");
+  const cancel = cancelLabel ?? t("save.cancel");
   return (
     <div className="tap-confirm-bar" data-testid="tap-confirm-bar" role="status" aria-live="polite">
       <span className="tap-confirm-label" data-testid="tap-confirm-label">
@@ -32,7 +36,7 @@ export function TapConfirmBar({
           onClick={onCancel}
           data-testid="tap-confirm-cancel-btn"
         >
-          {cancelLabel}
+          {cancel}
         </button>
         <button
           type="button"
@@ -40,7 +44,7 @@ export function TapConfirmBar({
           onClick={onConfirm}
           data-testid="tap-confirm-commit-btn"
         >
-          {confirmLabel}
+          {place}
         </button>
       </div>
     </div>

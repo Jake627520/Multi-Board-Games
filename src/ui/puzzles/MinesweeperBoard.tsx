@@ -7,12 +7,13 @@ import {
   type MinesweeperState,
 } from "../../games/minesweeper/engine";
 import { useI18n } from "../../i18n";
+import { presentPhrase } from "../../i18n/present";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
 const engine = createMinesweeperEngine();
 const LEVELS: readonly Difficulty[] = ["beginner", "intermediate", "expert"];
-const LEVEL_LABEL: Record<Difficulty, string> = { beginner: "初級", intermediate: "中級", expert: "高級" };
+const LEVEL_KEY = { beginner: "mine.beginner", intermediate: "mine.intermediate", expert: "mine.expert" } as const;
 
 function started(state: MinesweeperState): boolean {
   return state.status !== "ready" || state.cells.some((cell) => cell.revealed || cell.flagged);
@@ -25,7 +26,7 @@ function elapsed(state: MinesweeperState, now: number): number {
 }
 
 export function MinesweeperBoard({ onProgressChange }: BoardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [daily] = useState(() => ({ seed: peekDailySeed("minesweeper"), date: peekDailyDate("minesweeper") }));
   const fresh = useCallback(
     (difficulty: Difficulty = "beginner") => engine.initialize({ difficulty, seed: daily.seed ?? (Date.now() >>> 0 || 1) }),
@@ -96,17 +97,17 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">Minesweeper</div>
-            <h2>踩地雷</h2>
+            {locale === "zh-Hant" && <div className="latin-name">Minesweeper</div>}
+            <h2>{t("mine.title")}</h2>
           </div>
           <div className="puzzle-scores">
-            <span data-testid="mine-timer">{elapsed(session.state, now)} 秒</span>
-            <span>旗 {session.state.cells.filter((cell) => cell.flagged).length}/{session.state.mineCount}</span>
+            <span data-testid="mine-timer">{t("mine.seconds", { n: elapsed(session.state, now) })}</span>
+            <span>{t("mine.flags", { flags: session.state.cells.filter((cell) => cell.flagged).length, mines: session.state.mineCount })}</span>
           </div>
         </header>
         <p className="puzzle-status" data-testid="mine-status" role="status">
-          {engine.validate(session.state).message ||
-            (session.state.status === "ready" ? "第一下落在安全區，並會打開周圍。" : "點格子揭開。插旗模式用來做記號。")}
+          {presentPhrase(locale, engine.validate(session.state).message ?? "") ||
+            (session.state.status === "ready" ? t("mine.ready") : t("mine.play"))}
         </p>
         <div className="puzzle-bar">
           {LEVELS.map((level) => (
@@ -117,7 +118,7 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
               data-testid={`mine-${level}`}
               onClick={() => session.restart(fresh(level))}
             >
-              {LEVEL_LABEL[level]}
+              {t(LEVEL_KEY[level])}
             </button>
           ))}
           <button
@@ -127,7 +128,7 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
             aria-pressed={flagMode}
             onClick={() => setFlagMode((value) => !value)}
           >
-            插旗
+            {t("mine.flag")}
           </button>
           <button
             type="button"
@@ -138,7 +139,7 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
               if (next !== before) play(next, before);
             }}
           >
-            提示
+            {t("btn.hint")}
           </button>
         </div>
         <div className="mine-scroll">
@@ -149,7 +150,7 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
             {session.state.cells.map((cell, index) => {
               const row = Math.floor(index / session.state.cols);
               const col = index % session.state.cols;
-              const label = cell.flagged ? "旗" : cell.revealed ? (cell.mine ? "雷" : cell.adjacent || "") : "";
+              const label = cell.flagged ? t("mine.cellFlag") : cell.revealed ? (cell.mine ? t("mine.cellMine") : cell.adjacent || "") : "";
               return (
                 <button
                   key={index}
@@ -177,10 +178,10 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
             })}
           </div>
         </div>
-        <p className="puzzle-note">點已經揭開的數字可以和弦。手機用「插旗」切換。</p>
+        <p className="puzzle-note">{t("mine.note")}</p>
         <p className="puzzle-stats" data-testid="puzzle-stats">
-          勝 {stats.wins}/{stats.plays}
-          {beginner?.bestTimeMs !== undefined ? ` · 初級最快 ${Math.floor(beginner.bestTimeMs / 1000)} 秒` : ""}
+          {t("mine.stats", { wins: stats.wins, plays: stats.plays })}
+          {beginner?.bestTimeMs !== undefined ? t("mine.best", { sec: Math.floor(beginner.bestTimeMs / 1000) }) : ""}
         </p>
       </div>
     </section>

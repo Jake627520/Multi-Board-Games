@@ -15,21 +15,22 @@ import type { Piece, XiangqiMove, XiangqiState } from "../games/xiangqi/types";
 import { PIECE_NAMES } from "../games/xiangqi/notation";
 import type { Player } from "../core/game/types";
 import type { BoardProps } from "./board-props";
+import { useI18n } from "../i18n";
 import { confirmDiscardGame } from "./confirm-discard";
 import { loadSavedUi } from "./saved-ui";
 import { xiangqiMoveCells } from "./move-cells";
 
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "red", label: "🟥 紅方（先手）" },
-  { id: "black", label: "⬛ 黑方（後手）" },
-];
-
 export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "red" as const, label: t("side.redFirst") },
+    { id: "black" as const, label: t("side.blackSecond") },
+  ];
   const engine = useMemo(() => createXiangqiEngine(), []);
   // 自動存檔附帶的 UI 設定：只在掛載時讀一次，當作下面幾個 state 的初始值
   const [saved] = useState(() =>
-    loadSavedUi("xiangqi", AVAILABLE_PLAYERS.map((p) => p.id))
+    loadSavedUi("xiangqi", ["red", "black"])
   );
   const [aiLevel, setAiLevel] = useState<AiLevel>(saved.aiLevel ?? "l1");
   const aiPlayer = useMemo(
@@ -151,7 +152,7 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (p: string) => (p === "red" ? "紅方 (Red)" : "黑方 (Black)");
+  const formatPlayer = (p: string) => (p === "red" ? t("fp.red") : t("fp.black"));
   const inCheck = isInCheck(viewState, currentPlayer);
 
   return (
@@ -195,6 +196,7 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
                     <span
                       className={`piece ${piece.player}`}
                       data-testid={`piece-${piece.player}-${piece.type}`}
+                      data-piece-glyph=""
                     >
                       {PIECE_NAMES[piece.player][piece.type]}
                     </span>
@@ -208,7 +210,7 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
           <span className="palace palace-black" aria-hidden="true" />
           <span className="palace palace-red" aria-hidden="true" />
           <div className="river" aria-hidden="true">
-            楚河　　漢界
+            {t("xiangqi.river")}
           </div>
         </div>
       </div>
@@ -217,10 +219,10 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="9 × 10 棋盤"
+        badge={t("badge.board", { size: "9 × 10" })}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -228,6 +230,19 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted">
+              <p>{t("xiangqi.rules")}</p>
+            </div>
+            <div className="legend">
+              <div>{t("xiangqi.legendRed")}</div>
+              <div>{t("xiangqi.legendBlack")}</div>
+              <div>{t("xiangqi.legendTarget")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             <strong>規則說明 (Rules)</strong>：
@@ -246,6 +261,8 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
           <div>⬛ 黑方 (Black)：後行 (Second)</div>
           <div>● 可移動之合法落點 (Legal Target)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );

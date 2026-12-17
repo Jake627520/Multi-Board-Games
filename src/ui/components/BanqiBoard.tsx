@@ -11,6 +11,7 @@ import type { BanqiMove, BanqiPlayer, BanqiState, BanqiViewState } from "../../g
 import type { PieceType } from "../../games/xiangqi/types";
 import type { Player } from "../../core/game/types";
 import type { BoardProps } from "../board-props";
+import { useI18n } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { banqiMoveCells } from "../move-cells";
@@ -36,10 +37,15 @@ const LABELS: Record<BanqiPlayer, Record<PieceType, string>> = {
   },
 };
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "red", label: "先手 (玩家先翻)" },
-  { id: "black", label: "後手 (電腦先翻)" },
-];
+const PIECE_EN: Record<PieceType, string> = {
+  general: "general",
+  advisor: "advisor",
+  elephant: "elephant",
+  chariot: "chariot",
+  horse: "horse",
+  cannon: "cannon",
+  soldier: "soldier",
+};
 
 /**
  * 暗棋是難度階梯：穩健型（Level 2）大幅強過進取型（Level 1），由
@@ -50,18 +56,22 @@ const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
  * 量測錯誤：勝負用開局的 currentPlayer 歸屬，而首翻前那只是先手的佔位標籤，
  * 首翻翻黑子的那一半局被歸錯邊，真實差距被拉成五五波。
  */
-const BANQI_AI_LABELS: AiLevelLabels = {
-  heading: "電腦難度：",
-  l1: "Level 1 (進取)",
-  l2: "Level 2 (穩健)",
-};
-
 export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "red" as const, label: t("side.banqiFirst") },
+    { id: "black" as const, label: t("side.banqiSecond") },
+  ];
+  const aiLabels: AiLevelLabels = {
+    heading: t("ai.heading"),
+    l1: t("ai.banqi1"),
+    l2: t("ai.banqi2"),
+  };
   const engine = useMemo(() => createBanqiEngine(), []);
 
   // 自動存檔附帶的 UI 設定：只在掛載時讀一次，當作下面幾個 state 的初始值
   const [saved] = useState(() =>
-    loadSavedUi("banqi", AVAILABLE_PLAYERS.map((p) => p.id))
+    loadSavedUi("banqi", ["red", "black"])
   );
   const [mode, setMode] = useState<GameMode>(saved.mode ?? initialMode ?? "pvp");
   const [humanPlayer, setHumanPlayer] = useState<Player>(saved.humanPlayer ?? "red");
@@ -211,7 +221,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (p: string) => (p === "red" ? "紅方 (Red)" : "黑方 (Black)");
+  const formatPlayer = (p: string) => (p === "red" ? t("fp.red") : t("fp.black"));
 
   return (
     <section className="game-layout">
@@ -233,7 +243,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
           className="banqi-board"
           data-testid="banqi-board"
           role="grid"
-          aria-label="4x8 半盤暗棋盤"
+          aria-label={t("banqi.boardAria")}
         >
           {viewState.board.map((row, r) =>
             row.map((piece, c) => {
@@ -250,9 +260,11 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
                   aria-label={`${r}-${c}${
                     piece
                       ? piece.isRevealed
-                        ? ` ${LABELS[piece.player][piece.type]}`
-                        : " 暗棋"
-                      : " 空位"
+                        ? locale === "en"
+                          ? ` ${piece.player} ${PIECE_EN[piece.type]}`
+                          : ` ${LABELS[piece.player][piece.type]}`
+                        : ` ${t("cell.hidden")}`
+                      : ` ${t("cell.empty")}`
                   }`}
                 >
                   {piece && (
@@ -261,6 +273,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
                         piece.isRevealed ? `revealed ${piece.player}` : "face-down"
                       }`}
                       data-testid={piece.isRevealed ? `piece-${piece.player}-${piece.type}` : "piece-face-down"}
+                      data-piece-glyph=""
                     >
                       {piece.isRevealed ? LABELS[piece.player][piece.type] : "🀄"}
                     </div>
@@ -276,42 +289,50 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="8 × 4 半盤"
+        badge={t("badge.banqi")}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
         onAiLevelChange={handleAiLevelChange}
-        aiLevelLabels={BANQI_AI_LABELS}
+        aiLevelLabels={aiLabels}
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
         beforeHistory={
           <div className="banqi-legend">
             <p>
-              <strong>當前執方：</strong>
+              <strong>{t("banqi.side")}</strong>
               {viewState.player1Color === null ? (
                 <span className="unassigned-badge">
                   {mode === "pve"
-                    ? `首著翻牌決定執色（${humanPlayer === "red" ? "玩家先翻" : "電腦先翻"}）`
-                    : "首著翻牌決定執色"}
+                    ? humanPlayer === "red"
+                      ? t("banqi.pendingYou")
+                      : t("banqi.pendingComputer")
+                    : t("banqi.pending")}
                 </span>
               ) : (
                 <span>
                   {mode === "pve"
-                    ? `玩家執${
-                        (humanPlayer === "red" ? viewState.player1Color : (viewState.player1Color === "red" ? "black" : "red")) === "red"
-                          ? "紅方"
-                          : "黑方"
-                      }、電腦執${aiColor === "red" ? "紅方" : "黑方"}`
-                    : "已決定（紅 / 黑輪流）"}
+                    ? t("banqi.assigned", {
+                        you: (humanPlayer === "red" ? viewState.player1Color : viewState.player1Color === "red" ? "black" : "red") === "red"
+                          ? t("banqi.colorRed")
+                          : t("banqi.colorBlack"),
+                        ai: aiColor === "red" ? t("banqi.colorRed") : t("banqi.colorBlack"),
+                      })
+                    : t("banqi.set")}
                 </span>
               )}
             </p>
           </div>
         }
       >
+        {locale === "en" ? (
+          <div className="muted">
+            <p>{t("banqi.rules")}</p>
+          </div>
+        ) : (
         <div className="muted">
           <p>
             <strong>規則說明 (Rules)</strong>：
@@ -332,6 +353,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
             <span className="en-rule">Drawn when the same position occurs three times, or after 60 consecutive moves by both sides with no flip or capture.</span>
           </p>
         </div>
+        )}
       </BoardSidePanel>
     </section>
   );

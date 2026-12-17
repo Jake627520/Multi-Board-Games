@@ -8,20 +8,42 @@ import {
   type MemorySize,
   type MemoryState,
 } from "../../games/memory/engine";
-import { useI18n } from "../../i18n";
+import { useI18n, type MessageKey } from "../../i18n";
+import { presentPhrase } from "../../i18n/present";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
 const engine = createMemoryEngine();
 const SIZES: readonly MemorySize[] = ["intro", "small", "classic", "large"];
 const SIZE_LABEL: Record<MemorySize, string> = { intro: "入門", small: "小", classic: "標準", large: "大" };
+const SIZE_KEY = { intro: "memory.intro", small: "memory.small", classic: "memory.classic", large: "memory.large" } as const;
+const PLANT_KEY: Record<string, MessageKey> = {
+  梅: "memory.plant.梅",
+  蘭: "memory.plant.蘭",
+  竹: "memory.plant.竹",
+  菊: "memory.plant.菊",
+  松: "memory.plant.松",
+  柏: "memory.plant.柏",
+  楓: "memory.plant.楓",
+  荷: "memory.plant.荷",
+  桃: "memory.plant.桃",
+  李: "memory.plant.李",
+  杏: "memory.plant.杏",
+  梨: "memory.plant.梨",
+  柳: "memory.plant.柳",
+  槐: "memory.plant.槐",
+  桐: "memory.plant.桐",
+  杉: "memory.plant.杉",
+  榕: "memory.plant.榕",
+  桂: "memory.plant.桂",
+};
 
 function started(state: MemoryState): boolean {
   return state.startedAt !== null;
 }
 
 export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [daily] = useState(() => ({ seed: peekDailySeed("memory"), date: peekDailyDate("memory") }));
   const fresh = useCallback(
     (size: MemorySize = "classic", mode?: MemoryMode) =>
@@ -98,7 +120,16 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
 
   const stats = readPuzzleStats("memory");
   const soloBest = stats.byDifficulty?.[`solo-${session.state.size}`];
-  const status = engine.validate(session.state).message || (session.state.mode === "two" ? "甲先翻。配對成功可以再翻一次。" : "翻開兩張一樣的牌。");
+  const validated = engine.validate(session.state).message;
+  const base = validated
+    ? presentPhrase(locale, validated)
+    : session.state.mode === "two"
+      ? t("memory.twoHelp")
+      : t("memory.soloHelp");
+  const status =
+    session.state.mode === "two" && session.state.finishedAt === null
+      ? t("memory.now", { status: base, player: session.state.turn === 0 ? t("memory.playerA") : t("memory.playerB") })
+      : base;
 
   return (
     <section className="puzzle-layout" data-testid="memory-board">
@@ -106,35 +137,33 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">Memory Match</div>
-            <h2>翻牌配對</h2>
+            {locale === "zh-Hant" && <div className="latin-name">Memory Match</div>}
+            <h2>{t("memory.title")}</h2>
           </div>
           <div className="puzzle-scores">
-            <span data-testid="memory-moves">{session.state.moves} 步</span>
+            <span data-testid="memory-moves">{t("memory.moves", { n: session.state.moves })}</span>
             {session.state.mode === "two" ? (
               <span data-testid="memory-score">
-                甲 {session.state.scores[0]} · 乙 {session.state.scores[1]}
+                {t("memory.score", { a: session.state.scores[0], b: session.state.scores[1] })}
               </span>
             ) : (
               <span data-testid="memory-clock">
                 {session.state.startedAt === null
-                  ? "0 秒"
-                  : `${Math.floor(((session.state.finishedAt ?? now) - session.state.startedAt) / 1000)} 秒`}
+                  ? t("memory.zero")
+                  : t("mine.seconds", { n: Math.floor(((session.state.finishedAt ?? now) - session.state.startedAt) / 1000) })}
               </span>
             )}
           </div>
         </header>
         <p className="puzzle-status" data-testid="memory-status" role="status">
-          {session.state.mode === "two" && session.state.finishedAt === null
-            ? `${status} 現在是${session.state.turn === 0 ? "甲" : "乙"}。`
-            : status}
+          {status}
         </p>
         <div className="puzzle-bar">
           <button type="button" data-testid="memory-solo" className={session.state.mode === "solo" ? "active" : undefined} onClick={() => session.restart(fresh(session.state.size, "solo"))}>
-            單人
+            {t("memory.solo")}
           </button>
           <button type="button" data-testid="memory-two" className={session.state.mode === "two" ? "active" : undefined} onClick={() => session.restart(fresh(session.state.size, "two"))}>
-            雙人
+            {t("memory.two")}
           </button>
           {SIZES.map((size) => (
             <button
@@ -144,7 +173,7 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
               data-testid={`memory-size-${size}`}
               onClick={() => session.restart(fresh(size, session.state.mode))}
             >
-              {SIZE_LABEL[size]}
+              {t(SIZE_KEY[size])}
             </button>
           ))}
         </div>
@@ -156,18 +185,25 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
               className={`memory-card face-${card.face}`}
               data-testid={`card-${index}`}
               data-face={card.face}
+              aria-label={
+                locale === "en"
+                  ? card.face === "down"
+                    ? t("memory.faceDown")
+                    : t(PLANT_KEY[card.symbol] ?? "memory.faceDown")
+                  : undefined
+              }
               onClick={() => flip(index)}
             >
-              {card.face === "down" ? "" : card.symbol}
+              {card.face === "down" ? "" : <span data-piece-glyph="">{card.symbol}</span>}
             </button>
           ))}
         </div>
         <p className="puzzle-stats" data-testid="puzzle-stats">
-          完成 {stats.wins} 場
-          {soloBest?.bestScore !== undefined ? ` · 這尺寸最少 ${soloBest.bestScore} 步` : ""}
-          {stats.records?.length ? ` · 最近 ${stats.records[stats.records.length - 1]?.detail ?? ""}` : ""}
+          {t("memory.stats", { wins: stats.wins })}
+          {soloBest?.bestScore !== undefined ? t("memory.best", { n: soloBest.bestScore }) : ""}
+          {stats.records?.length ? t("memory.recent", { detail: presentPhrase(locale, stats.records[stats.records.length - 1]?.detail ?? "") }) : ""}
         </p>
-        <p className="puzzle-note">標準是 {MEMORY_SIZES.classic.pairs} 對。入門只有兩對，方便試玩。</p>
+        <p className="puzzle-note">{t("memory.note", { pairs: MEMORY_SIZES.classic.pairs })}</p>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import type { Player } from "../../core/game/types";
 import { useI18n } from "../../i18n";
+import { presentPhrase } from "../../i18n/present";
 
 interface StatusBarProps {
   readonly currentPlayer: Player;
@@ -36,20 +37,28 @@ export function StatusBar({
   onReset,
   formatPlayer = defaultFormatPlayer,
 }: StatusBarProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const namePlayer = formatPlayer === defaultFormatPlayer
+    ? (player: Player) => {
+        if (player === "red") return t("player.red");
+        if (player === "black") return t("player.black");
+        if (player === "white") return t("player.white");
+        return player;
+      }
+    : formatPlayer;
   return (
     <div className="status-bar-container">
       <div className="status-row" role="status" aria-live="polite">
         {!isGameOver && (
           <span>
-            {t("status.turn")}<strong>{formatPlayer(currentPlayer)}</strong>
+            {t("status.turn")}<strong>{namePlayer(currentPlayer)}</strong>
             {isAiThinking && <span className="ai-thinking">{t("status.thinking")}</span>}
           </span>
         )}
         {inCheck && !isGameOver && <span className="check">{t("status.check")}</span>}
         {isGameOver && winner && (
           <span className="gameover winner">
-            {t("status.win", { player: formatPlayer(winner) })}
+            {t("status.win", { player: namePlayer(winner) })}
           </span>
         )}
         {isGameOver && isDraw && (
@@ -84,7 +93,7 @@ export function StatusBar({
 
       {error && (
         <div className="error" role="alert" aria-live="assertive">
-          {error}
+          {presentPhrase(locale, error)}
         </div>
       )}
     </div>

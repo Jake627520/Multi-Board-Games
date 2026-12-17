@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createPongEngine, PONG_IDLE, type PongAxis, type PongInput, type PongState } from "../../games/pong/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { cuePong } from "../sound/arcade-cues";
 import { ArcadeShell, HoldButton } from "./ArcadeShell";
@@ -18,6 +19,7 @@ function started(state: PongState): boolean {
 }
 
 export function PongBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
   const mode = initialMode === "pve" ? "pve" : "pvp";
   const axes = useRef<{ left: PongAxis; right: PongAxis }>({ left: 0, right: 0 });
   const heldRef = useRef<PongInput>(PONG_IDLE);
@@ -86,42 +88,42 @@ export function PongBoard({ onProgressChange, initialMode }: BoardProps) {
   const stats = readArcadeStats("pong");
   const status =
     state.phase === "paused"
-      ? "已暫停。"
+      ? t("arcade.paused")
       : state.phase === "over"
         ? state.winner === 0
-          ? "左邊勝。"
-          : "右邊勝。"
+          ? t("pong.left")
+          : t("pong.right")
         : state.phase === "ready"
           ? state.mode === "pve"
-            ? "你在左邊（W S）。空白鍵發球。先得 7 分。"
-            : "左 W S，右方向鍵。空白鍵發球。先得 7 分。"
-          : `${state.score[0]} : ${state.score[1]}。P 暫停。`;
+            ? t("pong.readyPve")
+            : t("pong.readyPvp")
+          : t("pong.live", { left: state.score[0], right: state.score[1] });
 
   return (
     <ArcadeShell
       gameId="pong"
-      latin="Pong"
-      title="乒乓球"
+      latin={locale === "en" ? "" : "Pong"}
+      title={locale === "en" ? "Pong" : "乒乓球"}
       status={status}
       scoreLabel={`${state.score[0]} : ${state.score[1]}`}
-      stats={`已玩 ${stats.plays} 局 · 左邊勝 ${stats.wins}`}
+      stats={t("pong.stats", { plays: stats.plays, wins: stats.wins })}
       stageWidth={pongStage().width}
       rootRef={rootRef}
       canvasRef={canvasRef}
     >
-      <HoldButton testId="pong-left-up" label="左上" onDown={() => setAxis("left", -1)} onUp={() => setAxis("left", 0)} />
-      <HoldButton testId="pong-left-down" label="左下" onDown={() => setAxis("left", 1)} onUp={() => setAxis("left", 0)} />
+      <HoldButton testId="pong-left-up" label={t("pong.leftUp")} onDown={() => setAxis("left", -1)} onUp={() => setAxis("left", 0)} />
+      <HoldButton testId="pong-left-down" label={t("pong.leftDown")} onDown={() => setAxis("left", 1)} onUp={() => setAxis("left", 0)} />
       {state.mode === "pvp" && (
         <>
-          <HoldButton testId="pong-right-up" label="右上" onDown={() => setAxis("right", -1)} onUp={() => setAxis("right", 0)} />
-          <HoldButton testId="pong-right-down" label="右下" onDown={() => setAxis("right", 1)} onUp={() => setAxis("right", 0)} />
+          <HoldButton testId="pong-right-up" label={t("pong.rightUp")} onDown={() => setAxis("right", -1)} onUp={() => setAxis("right", 0)} />
+          <HoldButton testId="pong-right-down" label={t("pong.rightDown")} onDown={() => setAxis("right", 1)} onUp={() => setAxis("right", 0)} />
         </>
       )}
       <button type="button" data-testid="pong-launch" onClick={() => apply({ kind: "launch" })}>
-        發球
+        {t("pong.serve")}
       </button>
       <button type="button" data-testid="pong-pause" onClick={() => apply({ kind: "pause" })}>
-        {state.phase === "paused" ? "繼續" : "暫停"}
+        {state.phase === "paused" ? t("btn.resume") : t("btn.pause")}
       </button>
       <button
         type="button"
@@ -132,7 +134,7 @@ export function PongBoard({ onProgressChange, initialMode }: BoardProps) {
           session.restart(engine.initialize({ seed: seed(), mode: state.mode }));
         }}
       >
-        新遊戲
+        {t("btn.new")}
       </button>
     </ArcadeShell>
   );

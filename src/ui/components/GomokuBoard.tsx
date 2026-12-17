@@ -13,23 +13,24 @@ import type { AiLevel } from "./AiLevelSelector";
 import type { GomokuMove, GomokuPlayer, GomokuRuleMode, GomokuState } from "../../games/gomoku/types";
 import type { Player } from "../../core/game/types";
 import type { BoardProps } from "../board-props";
+import { useI18n } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { gomokuMoveCells } from "../move-cells";
 
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "black", label: "⚫ 黑子（先手）" },
-  { id: "white", label: "⚪ 白子（後手）" },
-];
-
 export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "black" as const, label: t("side.blackStoneFirst") },
+    { id: "white" as const, label: t("side.whiteStoneSecond") },
+  ];
   // 自動存檔附帶的 UI 設定：只在掛載時讀一次，當作下面幾個 state 的初始值。
   // ruleMode 尤其重要：它決定「重新開始」會用哪個規則開新局，續局後若退回
   // freestyle，禁手局按重新開始會無聲變成自由規則。
   const [saved] = useState(() =>
     loadSavedUi<GomokuRuleMode>(
       "gomoku",
-      AVAILABLE_PLAYERS.map((p) => p.id),
+      ["black", "white"],
       ["freestyle", "forbidden_moves"]
     )
   );
@@ -155,7 +156,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (p: string) => (p === "black" ? "黑子 (Black)" : "白子 (White)");
+  const formatPlayer = (p: string) => (p === "black" ? t("fp.blackPiece") : t("fp.whitePiece"));
 
   return (
     <section className="game-layout">
@@ -177,7 +178,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
           className="gomoku-board"
           data-testid="gomoku-board"
           role="grid"
-          aria-label="15x15 五子棋盤"
+          aria-label={t("gomoku.boardAria")}
         >
           {viewState.board.map((row, r) =>
             row.map((stone: GomokuPlayer | null, c: number) => {
@@ -194,7 +195,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
                   className={`gomoku-cell ${isEmpty ? "empty" : ""} ${isLastMove ? "last-move" : ""}`}
                   onClick={() => handleCellClick(r, c)}
                   disabled={isGameOver || isAiThinking || isReplayMode || !isEmpty}
-                  aria-label={`${r}-${c}${stone ? ` ${stone}` : " 空位"}`}
+                  aria-label={`${r}-${c}${stone ? ` ${stone}` : ` ${t("cell.empty")}`}`}
                 >
                   {stone && (
                     <span
@@ -227,10 +228,10 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="15 × 15 棋盤"
+        badge={t("badge.board", { size: "15 × 15" })}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -240,7 +241,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
         extraControls={
           /* 規則模式選擇 */
           <div className="game-mode-selector" data-testid="rule-mode-selector">
-            <span className="side-label">規則模式：</span>
+            <span className="side-label">{t("gomoku.mode")}</span>
             <div className="mode-tabs">
               <button
                 type="button"
@@ -249,7 +250,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
                 disabled={isAiThinking}
                 data-testid="rule-freestyle"
               >
-                自由規則 (Freestyle)
+                {t("gomoku.freestyle")}
               </button>
               <button
                 type="button"
@@ -258,12 +259,25 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
                 disabled={isAiThinking}
                 data-testid="rule-forbidden"
               >
-                黑方禁手 (Forbidden)
+                {t("gomoku.forbidden")}
               </button>
             </div>
           </div>
         }
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted">
+              <p>{activeRuleMode === "freestyle" ? t("gomoku.rulesFree") : t("gomoku.rulesForbidden")}</p>
+            </div>
+            <div className="legend">
+              <div>{t("gomoku.legendBlack")}</div>
+              <div>{t("gomoku.legendWhite")}</div>
+              <div>{t("gomoku.legendWin")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             {activeRuleMode === "freestyle" ? (
@@ -289,6 +303,8 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
           <div>⚪ 白子 (White)：後行方 (Second)</div>
           <div>🏆 5 連珠即勝 (5-in-a-row wins)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { currentLocale, translate } from "../../i18n";
 import { GameSession } from "../../core/game/session";
 import type { GameEngine, GameViewContext, Player, Position } from "../../core/game/types";
 import type { AiPlayer } from "../../core/ai/types";
@@ -280,7 +281,7 @@ export function useGameSession<State, Move, ViewState = State>(
     const data = saveGame();
     return saveGameToStorage(
       engine.id,
-      name ?? `存檔 ${new Date().toLocaleString()}`,
+      name ?? translate(currentLocale(), "save.defaultName", { when: new Date().toLocaleString() }),
       data,
       session.getHistory().length
     );

@@ -13,7 +13,7 @@ function started(state: Game2048State): boolean {
 }
 
 export function Game2048Board({ onProgressChange }: BoardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [daily] = useState(() => ({ seed: peekDailySeed("2048"), date: peekDailyDate("2048") }));
   const fresh = useCallback(() => engine.initialize({ seed: daily.seed ?? (Date.now() >>> 0 || 1) }), [daily.seed]);
   const session = usePuzzleSession({ engine, createInitial: fresh, started, onProgressChange });
@@ -53,14 +53,14 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
   const best = Math.max(stats.bestScore ?? 0, session.state.score);
   const banner =
     session.state.phase === "won"
-      ? "做出 2048。可以繼續。"
+      ? t("g2048.won")
       : session.state.phase === "lost"
         ? session.state.achieved
-          ? "已經做出 2048，盤面沒有下一步了。"
-          : "沒有下一步了。"
+          ? t("g2048.wonStuck")
+          : t("g2048.stuck")
         : session.state.continued
-          ? "繼續挑戰更高的數字。"
-          : "滑動或點方向。相同數字會合併。";
+          ? t("g2048.keep")
+          : t("g2048.help");
 
   const move = (direction: Direction) => play({ type: "move", direction });
 
@@ -81,12 +81,12 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">2048</div>
+            {locale === "zh-Hant" && <div className="latin-name">2048</div>}
             <h2>2048</h2>
           </div>
           <div className="puzzle-scores">
-            <span data-testid="2048-score">分數 {session.state.score}</span>
-            <span data-testid="2048-best">最高 {best}</span>
+            <span data-testid="2048-score">{t("g2048.score", { score: session.state.score })}</span>
+            <span data-testid="2048-best">{t("g2048.best", { best })}</span>
           </div>
         </header>
         <p className="puzzle-status" data-testid="2048-status" role="status">
@@ -108,11 +108,11 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
         <div className="puzzle-bar">
           {(["up", "left", "down", "right"] as const).map((direction) => (
             <button key={direction} type="button" data-testid={`2048-${direction}`} onClick={() => move(direction)}>
-              {direction === "up" ? "上" : direction === "down" ? "下" : direction === "left" ? "左" : "右"}
+              {t(direction === "up" ? "btn.up" : direction === "down" ? "btn.down" : direction === "left" ? "btn.left" : "btn.right")}
             </button>
           ))}
           <button type="button" data-testid="2048-undo" onClick={() => play({ type: "undo" })} disabled={session.state.undo.length === 0}>
-            悔棋
+            {t("status.undo")}
           </button>
           <button
             type="button"
@@ -122,19 +122,19 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
               if (suggestion) play(suggestion);
             }}
           >
-            建議
+            {t("btn.suggest")}
           </button>
           {session.state.phase === "won" && (
             <button type="button" data-testid="2048-continue" onClick={() => play({ type: "continue" })}>
-              繼續
+              {t("btn.continue")}
             </button>
           )}
           <button type="button" data-testid="2048-new" onClick={() => session.restart(fresh())}>
-            新遊戲
+            {t("btn.new")}
           </button>
         </div>
         <p className="puzzle-stats" data-testid="puzzle-stats">
-          已玩 {stats.plays} 局 · 做出 2048 {stats.wins} 次
+          {t("g2048.stats", { plays: stats.plays, wins: stats.wins })}
         </p>
       </div>
     </section>

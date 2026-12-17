@@ -8,6 +8,8 @@ import {
   type WordleInput,
   type WordleState,
 } from "../../games/wordle/engine";
+import { useI18n } from "../../i18n";
+import { presentPhrase } from "../../i18n/present";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -31,6 +33,7 @@ function keyboardMark(state: WordleState, letter: string): LetterMark | "unused"
 }
 
 export function WordleBoard({ onProgressChange }: BoardProps) {
+  const { t, locale } = useI18n();
   const freshDaily = useCallback(() => engine.initialize({ mode: "daily", date: localDate() }), []);
   const session = usePuzzleSession({ engine, createInitial: freshDaily, started, onProgressChange });
 
@@ -88,15 +91,15 @@ export function WordleBoard({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel wordle-panel">
         <header className="puzzle-head">
           <div>
-            <div className="latin-name">Wordle</div>
-            <h2>猜字</h2>
+            {locale === "zh-Hant" && <div className="latin-name">Wordle</div>}
+            <h2>{t("wordle.title")}</h2>
           </div>
           <div className="puzzle-scores">
-            <span>{session.state.mode === "daily" ? session.state.date : "練習"}</span>
+            <span>{session.state.mode === "daily" ? session.state.date : t("wordle.practice")}</span>
           </div>
         </header>
         <p className="puzzle-status" data-testid="wordle-status" role="status">
-          {session.state.message || "猜一個五字母英文單字。"}
+          {session.state.message ? presentPhrase(locale, session.state.message) : t("wordle.help")}
         </p>
         <div className="wordle-grid">
           {rows.map((row, rowIndex) => (
@@ -118,7 +121,7 @@ export function WordleBoard({ onProgressChange }: BoardProps) {
             <div key={row} className="wordle-key-row">
               {row === "zxcvbnm" && (
                 <button type="button" data-testid="wordle-enter" onClick={() => play({ type: "submit" })}>
-                  輸入
+                  {t("wordle.enter")}
                 </button>
               )}
               {row.split("").map((letter) => (
@@ -134,7 +137,7 @@ export function WordleBoard({ onProgressChange }: BoardProps) {
               ))}
               {row === "zxcvbnm" && (
                 <button type="button" data-testid="wordle-backspace" onClick={() => play({ type: "backspace" })}>
-                  刪除
+                  {t("wordle.delete")}
                 </button>
               )}
             </div>
@@ -142,25 +145,25 @@ export function WordleBoard({ onProgressChange }: BoardProps) {
         </div>
         <div className="puzzle-bar">
           <button type="button" data-testid="wordle-daily" onClick={() => session.restart(freshDaily())}>
-            今日
+            {t("wordle.daily")}
           </button>
           <button
             type="button"
             data-testid="wordle-practice"
             onClick={() => session.restart(engine.initialize({ mode: "practice", seed: 1, date: localDate() }))}
           >
-            練習
+            {t("wordle.practice")}
           </button>
           <button
             type="button"
             data-testid="wordle-next"
             onClick={() => session.restart(engine.initialize({ mode: "practice", seed: (Date.now() % 997) + 1, date: localDate() }))}
           >
-            換一題
+            {t("wordle.next")}
           </button>
         </div>
         <p className="puzzle-stats" data-testid="puzzle-stats">
-          {stats.wins}/{stats.plays} 勝 · 連續 {stats.currentStreak ?? 0} · 最長 {stats.bestStreak ?? 0}
+          {t("wordle.stats", { wins: stats.wins, plays: stats.plays, streak: stats.currentStreak ?? 0, best: stats.bestStreak ?? 0 })}
         </p>
       </div>
     </section>

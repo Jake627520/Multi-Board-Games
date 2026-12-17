@@ -14,10 +14,10 @@ export interface ReplayControlsProps {
   readonly onExit: () => void;
 }
 
-const SPEEDS: { value: ReplaySpeed; label: string }[] = [
-  { value: 1200, label: "慢 (1.2s)" },
-  { value: 800, label: "正常 (0.8s)" },
-  { value: 400, label: "快 (0.4s)" },
+const SPEED_VALUES: { value: ReplaySpeed; label: "replay.slow" | "replay.normal" | "replay.fast" }[] = [
+  { value: 1200, label: "replay.slow" },
+  { value: 800, label: "replay.normal" },
+  { value: 400, label: "replay.fast" },
 ];
 
 export function ReplayControls({
@@ -39,7 +39,7 @@ export function ReplayControls({
         <button
           type="button"
           onClick={() => onStepTo(0)}
-          title="跳至開頭"
+          title={t("replay.first")}
           data-testid="replay-first"
         >
           ⏮
@@ -48,7 +48,7 @@ export function ReplayControls({
           type="button"
           onClick={onPrev}
           disabled={currentStep <= 0}
-          title="上一著"
+          title={t("replay.prev")}
           data-testid="replay-prev"
         >
           ◀
@@ -56,7 +56,7 @@ export function ReplayControls({
         <button
           type="button"
           onClick={onTogglePlay}
-          title={isPlaying ? "暫停" : "播放"}
+          title={isPlaying ? t("replay.pause") : t("replay.play")}
           data-testid="replay-play-toggle"
         >
           {isPlaying ? "⏸" : "▶"}
@@ -65,7 +65,7 @@ export function ReplayControls({
           type="button"
           onClick={onNext}
           disabled={currentStep >= totalSteps}
-          title="下一著"
+          title={t("replay.next")}
           data-testid="replay-next"
         >
           ▶
@@ -73,7 +73,7 @@ export function ReplayControls({
         <button
           type="button"
           onClick={() => onStepTo(totalSteps)}
-          title="跳至結尾"
+          title={t("replay.last")}
           data-testid="replay-last"
         >
           ⏭
@@ -84,7 +84,7 @@ export function ReplayControls({
         </span>
 
         <div className="replay-speed">
-          {SPEEDS.map((s) => (
+          {SPEED_VALUES.map((s) => (
             <button
               key={s.value}
               type="button"
@@ -92,7 +92,7 @@ export function ReplayControls({
               onClick={() => onSpeedChange(s.value)}
               data-testid={`replay-speed-${s.value}`}
             >
-              {s.label}
+              {t(s.label)}
             </button>
           ))}
         </div>
@@ -103,7 +103,7 @@ export function ReplayControls({
           onClick={onExit}
           data-testid="replay-exit"
         >
-          結束回放
+          {t("replay.exit")}
         </button>
       </div>
 
@@ -114,7 +114,7 @@ export function ReplayControls({
         value={currentStep}
         onChange={(e) => onStepTo(Number(e.target.value))}
         className="replay-slider"
-        aria-label="回放進度"
+        aria-label={t("replay.progress")}
         data-testid="replay-slider"
       />
     </div>

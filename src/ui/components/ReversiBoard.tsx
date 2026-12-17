@@ -14,24 +14,25 @@ import { type GameMode } from "./GameModeSelector";
 import { BoardSidePanel } from "./BoardSidePanel";
 import type { AiLevel } from "./AiLevelSelector";
 import type { BoardProps } from "../board-props";
+import { useI18n } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { reversiMoveCells } from "../move-cells";
-
-const AVAILABLE_PLAYERS: { id: Player; label: string }[] = [
-  { id: "black", label: "⚫ 黑子（先手）" },
-  { id: "white", label: "⚪ 白子（後手）" },
-];
 
 function isPass(move: ReversiMove): move is { type: "pass" } {
   return move.type === "pass";
 }
 
 export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t, locale } = useI18n();
+  const availablePlayers = [
+    { id: "black" as const, label: t("side.blackStoneFirst") },
+    { id: "white" as const, label: t("side.whiteStoneSecond") },
+  ];
   const [saved] = useState(() =>
     loadSavedUi(
       "reversi",
-      AVAILABLE_PLAYERS.map((player) => player.id),
+      ["black", "white"],
     ),
   );
   const [aiLevel, setAiLevel] = useState<AiLevel>(saved.aiLevel ?? "l1");
@@ -155,7 +156,7 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
     onProgressChange?.(inProgress);
   }, [inProgress, onProgressChange]);
 
-  const formatPlayer = (player: string) => (player === "black" ? "黑子 (Black)" : "白子 (White)");
+  const formatPlayer = (player: string) => (player === "black" ? t("fp.blackPiece") : t("fp.whitePiece"));
 
   return (
     <section className="game-layout">
@@ -174,14 +175,14 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
         />
 
         <p className="reversi-score" data-testid="reversi-score">
-          黑子 {counts.black}　白子 {counts.white}
+          {t("reversi.score", { black: counts.black, white: counts.white })}
         </p>
 
         <div
           className="reversi-board"
           data-testid="reversi-board"
           role="grid"
-          aria-label="8x8 黑白棋盤"
+          aria-label={t("reversi.boardAria")}
         >
           {viewState.board.map((row, r) =>
             row.map((disc: ReversiPlayer | null, c) => {
@@ -204,7 +205,7 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
                     isReplayMode ||
                     (mode === "pve" && currentPlayer !== humanPlayer)
                   }
-                  aria-label={`${r}-${c}${disc ? ` ${disc}` : legal ? " 可落子" : " 空位"}`}
+                  aria-label={`${r}-${c}${disc ? ` ${disc}` : legal ? ` ${t("cell.drop")}` : ` ${t("cell.empty")}`}`}
                 >
                   {disc && <span className={`stone ${disc}`} data-testid={`disc-${disc}`} />}
                   {!disc && isPreview && (
@@ -233,10 +234,10 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
         session={session}
         latinName={engine.latinName}
         name={engine.name}
-        badge="8 × 8 棋盤"
+        badge={t("badge.board", { size: "8 × 8" })}
         mode={mode}
         humanPlayer={humanPlayer}
-        availablePlayers={AVAILABLE_PLAYERS}
+        availablePlayers={availablePlayers}
         onModeChange={handleModeChange}
         onHumanPlayerChange={handleHumanPlayerChange}
         aiLevel={aiLevel}
@@ -244,6 +245,17 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
+        {locale === "en" ? (
+          <>
+            <div className="muted"><p>{t("reversi.rules")}</p></div>
+            <div className="legend">
+              <div>{t("reversi.legendBlack")}</div>
+              <div>{t("reversi.legendWhite")}</div>
+              <div>{t("reversi.legendWin")}</div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="muted">
           <p>
             <strong>黑白棋 Reversi</strong>：
@@ -259,6 +271,8 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
           <div>⚪ 白子 (White)：後行方 (Second)</div>
           <div>🏆 子多者勝，同數和局 (Most discs wins)</div>
         </div>
+        </>
+        )}
       </BoardSidePanel>
     </section>
   );
