@@ -8,6 +8,7 @@ import { SaveManagerPanel } from "./SaveManagerPanel";
 import type { ReplaySpeed } from "../hooks/useGameSession";
 import type { MoveRecord, Player } from "../../core/game/types";
 import type { SaveMeta } from "../../core/persistence/local-storage";
+import { useI18n } from "../../i18n";
 
 /**
  * BoardSidePanel 需要用到的 useGameSession 回傳值子集合（結構型別）。
@@ -94,6 +95,7 @@ export function BoardSidePanel({
   beforeHistory,
   children,
 }: BoardSidePanelProps) {
+  const { locale } = useI18n();
   const {
     history,
     isReplayMode,
@@ -146,7 +148,7 @@ export function BoardSidePanel({
               disabled={history.length === 0}
               data-testid="enter-replay-btn"
             >
-              🎬 復盤回放本局
+              🎬 {locale === "en" ? "Replay this game" : "復盤回放本局"}
             </button>
           </div>
 

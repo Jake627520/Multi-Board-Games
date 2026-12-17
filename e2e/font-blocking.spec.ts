@@ -19,5 +19,5 @@ test("字型請求掛住時，首頁仍然立刻渲染", async ({ page }) => {
 
   // 不該因為字型掛住而等待；給足餘裕避免 CI 上 flaky
   expect(elapsed).toBeLessThan(5000);
-  await expect(page.locator(".game-card")).toHaveCount(16);
+  await expect(page.locator(".game-card")).toHaveCount(19);
 });

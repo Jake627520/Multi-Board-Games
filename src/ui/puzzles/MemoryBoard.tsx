@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { peekDailyDate, peekDailySeed } from "../../core/daily/challenge";
 import { readPuzzleStats, writePuzzleStats, type PuzzleRecord } from "../../core/puzzle/storage";
 import {
   createMemoryEngine,
@@ -7,6 +8,7 @@ import {
   type MemorySize,
   type MemoryState,
 } from "../../games/memory/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -19,14 +21,16 @@ function started(state: MemoryState): boolean {
 }
 
 export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
+  const { t } = useI18n();
+  const [daily] = useState(() => ({ seed: peekDailySeed("memory"), date: peekDailyDate("memory") }));
   const fresh = useCallback(
     (size: MemorySize = "classic", mode?: MemoryMode) =>
       engine.initialize({
-        seed: Date.now() >>> 0 || 1,
+        seed: daily.seed ?? (Date.now() >>> 0 || 1),
         size,
         mode: mode ?? (initialMode === "pvp" ? "two" : "solo"),
       }),
-    [initialMode],
+    [daily.seed, initialMode],
   );
   const session = usePuzzleSession({
     engine,
@@ -98,6 +102,7 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
 
   return (
     <section className="puzzle-layout" data-testid="memory-board">
+      {daily.date && <p className="daily-banner" data-testid="daily-banner">{t("daily.banner", { date: daily.date })}</p>}
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>

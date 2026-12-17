@@ -7,7 +7,7 @@ import type { GameEngine, GameId } from "./types";
 export class GameRegistry {
   private readonly engines = new Map<GameId, GameEngine<unknown, unknown>>();
 
-  register<State, Move>(engine: GameEngine<State, Move>): void {
+  register<State, Move, View = State>(engine: GameEngine<State, Move, View>): void {
     if (this.engines.has(engine.id)) {
       throw new Error(`Game engine already registered: ${engine.id}`);
     }

@@ -10,6 +10,9 @@ import { createReversiEngine } from "../../src/games/reversi/engine";
 import { createConnect4Engine } from "../../src/games/connect4/engine";
 import { createChineseCheckersEngine } from "../../src/games/chinese-checkers/engine";
 import { createJungleEngine } from "../../src/games/jungle/engine";
+import { createChessEngine } from "../../src/games/chess/engine";
+import { createGoEngine } from "../../src/games/go/engine";
+import { createJunqiEngine } from "../../src/games/junqi/engine";
 import { autosaveKey, readAutosave, writeAutosave } from "../../src/core/persistence/autosave";
 import { mulberry32, seedAutosave } from "./autosave-helpers";
 import { waitForBoard } from "./wait-for-board";
@@ -32,6 +35,9 @@ const GAMES: readonly GameId[] = [
   "connect4",
   "chinese-checkers",
   "jungle",
+  "chess",
+  "go",
+  "junqi",
 ];
 
 function engineFor(id: GameId): GameEngine<unknown, unknown, unknown> {
@@ -43,6 +49,9 @@ function engineFor(id: GameId): GameEngine<unknown, unknown, unknown> {
     connect4: createConnect4Engine() as unknown as GameEngine<unknown, unknown, unknown>,
     "chinese-checkers": createChineseCheckersEngine() as unknown as GameEngine<unknown, unknown, unknown>,
     jungle: createJungleEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    chess: createChessEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    go: createGoEngine() as unknown as GameEngine<unknown, unknown, unknown>,
+    junqi: createJunqiEngine() as unknown as GameEngine<unknown, unknown, unknown>,
   };
   const engine = engines[id];
   if (!engine) throw new Error(`No board engine for ${id}`);

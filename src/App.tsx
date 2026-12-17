@@ -13,6 +13,9 @@ import type { GameId } from "./core/game/types";
 import type { GameMode } from "./ui/components/GameModeSelector";
 import { loadPlayableGame } from "./ui/load-playable-game";
 import { SoundControls } from "./ui/sound/SoundControls";
+import { I18nProvider, useI18n } from "./i18n";
+import { TutorialDialog } from "./ui/components/TutorialDialog";
+import { armDaily, clearDaily } from "./core/daily/challenge";
 
 export interface AppProps {
   /** 測試可注入失敗的插件。正式進入點不傳，使用目前註冊的棋。 */
@@ -25,7 +28,9 @@ type GamePhase =
   | { readonly status: "ready"; readonly Board: ComponentType<BoardProps> }
   | { readonly status: "failed"; readonly message: string };
 
-export default function App({ pluginRegistry }: AppProps) {
+function AppShell({ pluginRegistry }: AppProps) {
+  const { t, locale, setLocale } = useI18n();
+  const [tutorialId, setTutorialId] = useState<GameId | null>(null);
   const registry = useMemo(() => pluginRegistry ?? createPluginRegistry(), [pluginRegistry]);
   const games = useMemo(() => registry.listManifests(), [registry]);
   const [gameId, setGameId] = useState<GameId | null>(null);
@@ -98,43 +103,47 @@ export default function App({ pluginRegistry }: AppProps) {
    * 先確認（與「重新開始」同標準）。續局走 enterGame（不帶 mode、不清存檔）。
    */
   const startNewGame = useCallback(
-    (id: GameId, mode?: GameMode) => {
+    (id: GameId, mode?: GameMode, options?: { readonly daily?: boolean }) => {
       if (
         (hasAutosave(id) || hasPuzzleProgress(id) || hasArcadeProgress(id)) &&
-        !window.confirm("這個棋種有尚未結束的棋局，開新局會放棄它。確定要開新局嗎？")
+        !window.confirm(t("app.confirmNew"))
       ) {
         return;
       }
       clearAutosave(id);
       clearPuzzleSave(id);
       clearArcadeSave(id);
+      if (options?.daily) armDaily(id);
+      else clearDaily();
       enterGame(id, mode);
     },
-    [enterGame],
+    [enterGame, t],
   );
 
   const switchGame = useCallback(
     (id: GameId) => {
       if (id === gameId) return;
-      if (!confirmLeave("本局無法自動保存，切換遊戲會放棄目前棋局。確定要離開嗎？")) {
+      if (!confirmLeave(t("app.confirmSwitch"))) {
         return;
       }
       enterGame(id);
     },
-    [confirmLeave, enterGame, gameId],
+    [confirmLeave, enterGame, gameId, t],
   );
 
   const goHome = useCallback(() => {
-    if (!confirmLeave("本局無法自動保存，回首頁會放棄目前棋局。確定要離開嗎？")) {
+    if (!confirmLeave(t("app.confirmHome"))) {
       return;
     }
     loadRequestRef.current += 1;
     inProgressRef.current = false;
     setPhase({ status: "idle" });
     setGameId(null);
-  }, [confirmLeave]);
+  }, [confirmLeave, t]);
 
-  const gameName = gameId === null ? "" : (registry.getManifest(gameId)?.name ?? gameId);
+  const manifest = gameId === null ? undefined : registry.getManifest(gameId);
+  const gameName =
+    gameId === null ? "" : locale === "en" ? (manifest?.latinName ?? manifest?.name ?? gameId) : (manifest?.name ?? gameId);
   const ReadyBoard = phase.status === "ready" ? phase.Board : null;
 
   return (
@@ -142,19 +151,30 @@ export default function App({ pluginRegistry }: AppProps) {
       <header className="topbar">
         <div>
           <div className="eyebrow">MULTI BOARD GAMES PLATFORM</div>
-          <h1>多棋類遊戲平台</h1>
+          <h1>{t("app.title")}</h1>
         </div>
         <div className="topbar-nav">
+          <button
+            type="button"
+            className="home-link"
+            data-testid="language-switch"
+            onClick={() => setLocale(locale === "en" ? "zh-Hant" : "en")}
+          >
+            {t("app.language")}
+          </button>
           <SoundControls />
           {gameId !== null && (
             <>
+              <button type="button" className="home-link" data-testid="open-tutorial" onClick={() => setTutorialId(gameId)}>
+                {t("home.rules")}
+              </button>
               <button
                 type="button"
                 className="home-link"
                 data-testid="back-to-home"
                 onClick={goHome}
               >
-                ← 回首頁 Home
+                {t("app.home")}
               </button>
               <GameSwitcher
                 currentGameId={gameId}
@@ -173,6 +193,8 @@ export default function App({ pluginRegistry }: AppProps) {
           canResume={(id) => hasAutosave(id) || hasPuzzleProgress(id) || hasArcadeProgress(id)}
           onSelectGame={enterGame}
           onNewGame={startNewGame}
+          onDaily={(id) => startNewGame(id, undefined, { daily: true })}
+          onTutorial={setTutorialId}
         />
       ) : ReadyBoard ? (
         <GameErrorBoundary
@@ -188,24 +210,33 @@ export default function App({ pluginRegistry }: AppProps) {
         </GameErrorBoundary>
       ) : phase.status === "failed" ? (
         <section className="placeholder" role="alert" data-testid="plugin-load-error">
-          <h2>{gameName} 無法載入</h2>
-          <p>這個棋種載入失敗，其他棋種仍可使用。</p>
+          <h2>{t("load.failed", { name: gameName })}</h2>
+          <p>{t("load.body")}</p>
           <p data-testid="plugin-load-error-message">{phase.message}</p>
           <div className="actions">
             <button type="button" onClick={() => beginLoad(gameId)} data-testid="plugin-load-retry">
-              再試一次
+              {t("load.retry")}
             </button>
             <button type="button" onClick={goHome} data-testid="plugin-load-home">
-              回首頁
+              {t("load.home")}
             </button>
           </div>
         </section>
       ) : (
         <section className="placeholder" data-testid="plugin-loading" aria-busy="true">
-          <h2>正在載入{gameName}</h2>
-          <p>棋盤準備好就會出現。</p>
+          <h2>{locale === "en" ? `Loading ${gameName}` : `正在載入${gameName}`}</h2>
+          <p>{locale === "en" ? "The board will appear when it is ready." : "棋盤準備好就會出現。"}</p>
         </section>
       )}
+      {tutorialId && <TutorialDialog gameId={tutorialId} onClose={() => setTutorialId(null)} />}
     </main>
+  );
+}
+
+export default function App(props: AppProps) {
+  return (
+    <I18nProvider>
+      <AppShell {...props} />
+    </I18nProvider>
   );
 }

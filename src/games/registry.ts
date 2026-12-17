@@ -6,6 +6,9 @@ import { createReversiEngine } from "./reversi/engine";
 import { createConnect4Engine } from "./connect4/engine";
 import { createChineseCheckersEngine } from "./chinese-checkers/engine";
 import { createJungleEngine } from "./jungle/engine";
+import { createChessEngine } from "./chess/engine";
+import { createGoEngine } from "./go/engine";
+import { createJunqiEngine } from "./junqi/engine";
 
 /**
  * 同步建立已註冊棋種的引擎。殼層發現插件請用 createPluginRegistry()，
@@ -20,5 +23,8 @@ export function createGameRegistry(): GameRegistry {
   registry.register(createConnect4Engine());
   registry.register(createChineseCheckersEngine());
   registry.register(createJungleEngine());
+  registry.register(createChessEngine());
+  registry.register(createGoEngine());
+  registry.register(createJunqiEngine());
   return registry;
 }

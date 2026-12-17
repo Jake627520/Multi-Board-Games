@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Player } from "../../core/game/types";
+import { useI18n } from "../../i18n";
 
 export interface FormattedMove {
   readonly player: Player;
@@ -24,6 +25,7 @@ export function MoveHistory({
   isReplayMode = false,
 }: MoveHistoryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (containerRef.current && !isReplayMode) {
@@ -35,8 +37,8 @@ export function MoveHistory({
     <div className="move-history-container" data-testid="move-history">
       <div className="move-history-header">
         <span>
-          對局步譜（{moves.length} 步）
-          {isReplayMode ? " · 回放中" : ""}
+          {t("history.header", { count: moves.length })}
+          {isReplayMode ? t("history.replay") : ""}
         </span>
       </div>
 

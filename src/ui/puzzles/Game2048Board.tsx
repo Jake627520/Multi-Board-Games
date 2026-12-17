@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { peekDailyDate, peekDailySeed } from "../../core/daily/challenge";
 import { readPuzzleStats, writePuzzleStats } from "../../core/puzzle/storage";
 import { create2048Engine, type Direction, type Game2048Input, type Game2048State } from "../../games/2048/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -11,7 +13,9 @@ function started(state: Game2048State): boolean {
 }
 
 export function Game2048Board({ onProgressChange }: BoardProps) {
-  const fresh = useCallback(() => engine.initialize({ seed: Date.now() >>> 0 || 1 }), []);
+  const { t } = useI18n();
+  const [daily] = useState(() => ({ seed: peekDailySeed("2048"), date: peekDailyDate("2048") }));
+  const fresh = useCallback(() => engine.initialize({ seed: daily.seed ?? (Date.now() >>> 0 || 1) }), [daily.seed]);
   const session = usePuzzleSession({ engine, createInitial: fresh, started, onProgressChange });
   const origin = useRef<{ x: number; y: number } | null>(null);
 
@@ -73,6 +77,7 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
 
   return (
     <section className="puzzle-layout" data-testid="2048-board">
+      {daily.date && <p className="daily-banner" data-testid="daily-banner">{t("daily.banner", { date: daily.date })}</p>}
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>

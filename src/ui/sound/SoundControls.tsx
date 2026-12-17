@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { readMuted, readVolume, unlockAudio, writeMuted, writeVolume } from "./sound-manager";
+import { useI18n } from "../../i18n";
 
 export function SoundControls() {
+  const { t } = useI18n();
   const [muted, setMuted] = useState(() => readMuted());
   const [volume, setVolume] = useState(() => Math.round(readVolume() * 100));
 
@@ -22,7 +24,7 @@ export function SoundControls() {
         className="sound-mute"
         data-testid="sound-mute"
         aria-pressed={muted}
-        aria-label={muted ? "打開聲音 Unmute" : "關閉聲音 Mute"}
+        aria-label={muted ? t("sound.unmute") : t("sound.mute")}
         onClick={() => {
           unlockAudio();
           const next = !muted;
@@ -30,10 +32,10 @@ export function SoundControls() {
           setMuted(next);
         }}
       >
-        {muted ? "聲音關" : "聲音開"}
+        {muted ? t("sound.off") : t("sound.on")}
       </button>
       <label className="sound-volume">
-        <span>音量</span>
+        <span>{t("sound.volume")}</span>
         <input
           type="range"
           min={0}

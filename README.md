@@ -33,6 +33,10 @@
 - **四子棋 (Connect Four)**：$7 \times 6$。紅先，棋子落入該欄最低空位；橫、直、斜連四勝，滿盤未連則和。不抽出底子。PvE 的 Level 1 是一手視窗評估，Level 2 是深度 5 的 Minimax + Alpha-Beta。後手用黑子代替常見的黃子。
 - **跳棋 (Chinese Checkers)**：標準 121 洞星盤，兩人對角（紅在下、先行）。一步走鄰洞，或連跳過相鄰棋子，跳可轉彎、可停。走滿對面十洞者勝。子進目標角後仍可離開。Level 1 看距離，Level 2 搜兩層。
 - **鬥獸棋 (Jungle)**：$7 \times 9$，八獸有序，棋子都看得到。黑方先走，對應通行規則裡的藍方。鼠在陸上能吃象，獅虎可跳河，走入對方獸穴勝，無步可走負。Level 1 是子力與距離，Level 2 搜三層。
+- **國際象棋 (Chess)**：白先。含王車易位、吃過路兵、升變、將軍、將死、逼和，以及三次重複、五十步、子力不足和局（條件成立即由棋盤宣布）。規則在本專案實作，不另加棋規套件。Level 1 是子力，Level 2 是深度 2、有節點上限的 Minimax。
+- **圍棋 (Go)**：9 路，黑先。禁自殺、位置超劫。連棄兩手後以中國規則面積計分，白貼 7.5 目。不自動判斷死子。Level 1 是一手啟發式，Level 2 只對少數候選再看一手。
+- **軍棋 (Junqi)**：兩人陸戰棋。軍旗入大本營、地雷限後兩排、炸彈不放前線、行營留空。暗子只給主人與投影；電腦只看得到自己的棋與已暴露的敵子。奪旗勝。
+- **離線與語言**：可安裝的 PWA（相對路徑 service worker，配合 GitHub Pages）。介面預設繁體中文，可切換英文。每款遊戲有規則說明；2048、踩地雷、數獨、翻牌配對與猜字有依日期固定的今日挑戰。
 - **雙人與電腦對戰**：支援本地雙人輪流（PvP）與單人對電腦（PvE，可自選先後手與難度，具備即時思考延遲）。
 - **通用視角解耦 (Generic Player View)**：核心層實質分離權威全狀態（Authoritative Full State）與安全視角（ViewState），玩家看到的畫面與 AI 收到的輸入都不含未翻開棋子的兵種與陣營；權威狀態（以及存檔）本身必然包含，那是遊戲運作所需。
 - **版本化存檔與管理 (Save Manager)**：
@@ -171,6 +175,10 @@ src/
 - **四子棋 (Connect Four)**：$7 \times 6$。红先，棋子落入该列最低空位；横、直、斜连四胜，满盘未连则和。不抽出底子。Level 1 是一手窗口评估，Level 2 是深度 5 的 Minimax + Alpha-Beta。后手用黑子代替常见的黄子。
 - **跳棋 (Chinese Checkers)**：标准 121 洞星盘，两人对角（红在下、先行）。一步走邻洞，或连跳过相邻棋子。走满对面十洞者胜。Level 1 看距离，Level 2 搜两层。
 - **斗兽棋 (Jungle)**：$7 \times 9$，八兽有序，棋子可见。黑方先走，对应通行规则里的蓝方。鼠在陆上能吃象，狮虎可跳河，走入对方兽穴胜，无步可走负。Level 1 是子力与距离，Level 2 搜三层。
+- **国际象棋 (Chess)**：白先。含王车易位、吃过路兵、升变、将军、将死、逼和，以及三次重复、五十步、子力不足和局。规则在本仓库实现。Level 1 是子力，Level 2 是有节点上限的两层搜索。
+- **围棋 (Go)**：9 路，黑先。禁自杀、位置超劫。连弃两手后按中国规则数面积，白贴 7.5 目。不自动判断死子。
+- **军棋 (Junqi)**：两人陆战棋。军旗进大本营，地雷只放后两排，炸弹不放前线。暗子不进入对手画面，电脑也读不到未暴露的敌方阶级。夺旗胜。
+- **离线与语言**：可安装的 PWA，资源路径相对，以配合 GitHub Pages。界面默认繁体中文，可切换英文。每款游戏有规则说明；2048、扫雷、数独、翻牌与猜词有按日期固定的每日挑战。
 - **对战模式**：支持本地双人轮流（PvP）与人机对战（PvE，支持先后手、难度选择及思考延迟模拟）。
 - **通用视角隔离 (Generic Player View)**：核心层解耦权威全状态（Full State）与玩家安全视角（ViewState），玩家看到的画面与 AI 收到的输入都不含未翻开棋子的兵种与阵营；权威状态（以及存档）本身必然包含，那是游戏运作所需。
 - **版本化存档管理 (Save Manager)**：
@@ -251,6 +259,10 @@ Play directly in your browser (deployed via GitHub Pages):
 - **Connect Four**: $7 \times 6$. Red drops first into the lowest empty cell. Four in a row wins; a full board draws. Pieces are not popped out. Black stands in for yellow. Level 1 is a one-ply window score; Level 2 is depth-5 minimax with alpha-beta.
 - **Chinese Checkers**: the standard 121-hole star, two players on opposite corners (red at the bottom moves first). A turn is a step or a chain of jumps. Fill the opposite corner to win. Pieces may leave the goal. Level 1 scores distance; Level 2 searches two plies.
 - **Jungle**: $7 \times 9$, eight ranked animals, all visible. Black moves first, standing in for the published blue side. The rat captures the elephant from land, lions and tigers leap the river, entering the enemy den wins, and a side with no move loses. Level 1 scores material and distance; Level 2 searches three plies.
+- **Chess**: White moves first. Castling, en passant, promotion, check, checkmate, stalemate, and draws by threefold repetition, the fifty-move rule, and insufficient material. The rules live in this repo. Level 1 is material; Level 2 is a depth-2 search with a node cap.
+- **Go**: 9×9, Black first. No suicide, positional superko. After two passes, Chinese area scoring with 7.5 komi for White. Dead stones are not removed automatically.
+- **Junqi**: Two-player Luzhanqi. The flag starts in a headquarters, mines stay in the back two rows, and bombs stay off the front line. Hidden ranks are omitted from the opponent's view and from the computer. Capturing the flag wins.
+- **Offline and language**: Installable PWA with relative asset paths for GitHub Pages. Traditional Chinese is the default; English is available. Every game has a rules page. 2048, Minesweeper, Sudoku, Memory Match, and Wordle have a date-seeded daily challenge.
 - **Game Modes**: Local 2-Player pass-and-play (PvP) and vs Computer (PvE) with side selection, difficulty settings, and simulated thinking delay.
 - **View State Decoupling**: Structural separation between authoritative `FullState` and sanitized `ViewState`. Neither the player's view nor the AI's input contains an unrevealed piece's identity or side; the authoritative state, and saves, necessarily do, since the game runs on it.
 - **Save Manager**:

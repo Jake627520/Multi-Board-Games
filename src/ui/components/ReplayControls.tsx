@@ -1,4 +1,5 @@
 import type { ReplaySpeed } from "../hooks/useGameSession";
+import { useI18n } from "../../i18n";
 
 export interface ReplayControlsProps {
   readonly currentStep: number;
@@ -31,6 +32,7 @@ export function ReplayControls({
   onSpeedChange,
   onExit,
 }: ReplayControlsProps) {
+  const { t } = useI18n();
   return (
     <div className="replay-controls" data-testid="replay-controls">
       <div className="replay-toolbar">
@@ -78,7 +80,7 @@ export function ReplayControls({
         </button>
 
         <span className="replay-step-label" data-testid="replay-step-label">
-          {currentStep} / {totalSteps} 步
+          {t("replay.step", { current: currentStep, total: totalSteps })}
         </span>
 
         <div className="replay-speed">

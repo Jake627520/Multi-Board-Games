@@ -1,5 +1,6 @@
 import type { GameId } from "../../core/game/types";
 import type { GameListing } from "../../core/plugin/manifest";
+import { useI18n } from "../../i18n";
 
 interface GameSwitcherProps {
   readonly currentGameId: GameId;
@@ -12,21 +13,22 @@ export function GameSwitcher({
   availableGames,
   onSelectGame,
 }: GameSwitcherProps) {
+  const { t, locale } = useI18n();
   return (
     <div className="game-switcher">
       <label htmlFor="game-select" className="visually-hidden">
-        選擇遊戲
+        {t("switcher.label")}
       </label>
       <select
         id="game-select"
         data-testid="game-switcher-select"
         value={currentGameId}
         onChange={(e) => onSelectGame(e.target.value as GameId)}
-        aria-label="選擇棋類遊戲"
+        aria-label={t("switcher.aria")}
       >
         {availableGames.map((game) => (
           <option key={game.id} value={game.id}>
-            {game.name}
+            {locale === "en" ? (game.latinName ?? game.name) : game.name}
           </option>
         ))}
       </select>

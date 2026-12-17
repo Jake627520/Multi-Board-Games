@@ -1,7 +1,19 @@
 import type { ReactNode } from "react";
 import type { GameId } from "../../core/game/types";
 import type { PluginManifest } from "../../core/plugin/manifest";
+import { isDailyChallengeGame } from "../../core/daily/challenge";
+import { useI18n } from "../../i18n";
 import type { GameMode } from "./GameModeSelector";
+
+function entryLabel(locale: "zh-Hant" | "en", zh: string, en: string) {
+  if (locale === "en") return <span className="mode-entry-en">{en}</span>;
+  return (
+    <>
+      <span className="mode-entry-zh">{zh}</span>
+      <span className="mode-entry-en">{en}</span>
+    </>
+  );
+}
 
 interface GameHomeProps {
   /** 來自插件 manifest：卡片不需要先載入引擎 */
@@ -24,6 +36,8 @@ interface GameHomeProps {
    * 沒傳就不顯示（卡片仍會標示「繼續」）。
    */
   readonly onNewGame: (id: GameId, mode?: GameMode) => void;
+  readonly onDaily?: (id: GameId) => void;
+  readonly onTutorial?: (id: GameId) => void;
 }
 
 /**
@@ -149,6 +163,29 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
       </span>
     );
   }
+  if (gameId === "chess") {
+    return (
+      <span className="card-thumb thumb-chess" aria-hidden="true">
+        <span>K</span>
+      </span>
+    );
+  }
+  if (gameId === "go") {
+    return (
+      <span className="card-thumb thumb-go" aria-hidden="true">
+        <span className="thumb-disc black" />
+        <span className="thumb-disc white" />
+      </span>
+    );
+  }
+  if (gameId === "junqi") {
+    return (
+      <span className="card-thumb thumb-junqi" aria-hidden="true">
+        <span />
+        <span />
+      </span>
+    );
+  }
   if (gameId === "banqi") {
     return (
       <span className="card-thumb thumb-banqi" aria-hidden="true">
@@ -161,11 +198,11 @@ function Thumbnail({ gameId }: { readonly gameId: GameId }): ReactNode {
   return <span className="card-thumb thumb-generic" aria-hidden="true" />;
 }
 
-export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame }: GameHomeProps) {
-  const found = lastGameId
-    ? games.find((g) => g.id === lastGameId) ?? null
-    : null;
+export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame, onDaily, onTutorial }: GameHomeProps) {
+  const { t, locale } = useI18n();
+  const found = lastGameId ? games.find((g) => g.id === lastGameId) ?? null : null;
   const lastGame = found && canResume(found.id) ? found : null;
+  const displayName = (game: PluginManifest) => (locale === "en" ? (game.latinName ?? game.name) : game.name);
 
   return (
     <section className="game-home" data-testid="game-home">
@@ -179,15 +216,20 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
           <span className="resume-mark" aria-hidden="true">
             ▶
           </span>
-          繼續上次的{lastGame.name} <span className="resume-en">/ Resume {lastGame.latinName ?? lastGame.name}</span>
+          {t("home.resume", { name: displayName(lastGame) })}
+          {locale === "zh-Hant" && (
+            <span className="resume-en"> / Resume {lastGame.latinName ?? lastGame.name}</span>
+          )}
         </button>
       )}
 
       <p className="home-lede">
-        <span>棋類、謎題、休閒、街機。選一種開始，或接續上一局。</span>
-        <span className="home-lede-en">
-          Board games, puzzles, casual games, and arcade games. Choose one, or resume the last one.
-        </span>
+        <span>{t("home.lede")}</span>
+        {locale === "zh-Hant" && (
+          <span className="home-lede-en">
+            Board games, puzzles, casual games, and arcade games. Choose one, or resume the last one.
+          </span>
+        )}
       </p>
 
       <ul className="game-card-grid">
@@ -202,16 +244,19 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
               data-testid={`game-card-${game.id}`}
             >
               <Thumbnail gameId={game.id} />
-              {game.latinName && (
+              {locale === "zh-Hant" && game.latinName && (
                 <span className="latin-name">{game.latinName}</span>
               )}
-              <span className="card-name">{game.name}</span>
-              {game.description && (
+              <span className="card-name">{displayName(game)}</span>
+              {locale === "zh-Hant" && game.description && (
                 <div className="card-desc">
                   <p className="card-desc-zh">{game.description}</p>
-                  {game.descriptionEn && (
-                    <p className="card-desc-en">{game.descriptionEn}</p>
-                  )}
+                  {game.descriptionEn && <p className="card-desc-en">{game.descriptionEn}</p>}
+                </div>
+              )}
+              {locale === "en" && game.descriptionEn && (
+                <div className="card-desc">
+                  <p className="card-desc-en">{game.descriptionEn}</p>
                 </div>
               )}
               <div className="card-foot">
@@ -227,7 +272,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   aria-label={`繼續未完成的${game.name} Resume`}
                   onClick={() => onSelectGame(game.id)}
                 >
-                  ▶ 繼續未完成的棋局 Resume
+                  {t("home.resumeCard")}
                 </button>
               )}
               {game.runtime === "puzzle" ? (
@@ -243,8 +288,11 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                     aria-label={`開始 ${game.name} Play`}
                     onClick={() => onNewGame(game.id)}
                   >
-                    <span className="mode-entry-zh">{game.id === "wordle" ? "今日挑戰" : game.id === "memory" ? "單人" : "開始"}</span>
-                    <span className="mode-entry-en">{game.id === "wordle" ? "Today" : game.id === "memory" ? "Solo" : "Play"}</span>
+                    {entryLabel(
+                      locale,
+                      game.id === "wordle" ? "今日挑戰" : game.id === "memory" ? "單人" : "開始",
+                      game.id === "wordle" ? "Today" : game.id === "memory" ? "Solo" : "Play",
+                    )}
                   </button>
                   {game.capabilities.includes("localMultiplayer") && (
                     <button
@@ -254,8 +302,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       aria-label={`雙人 ${game.name} Two Players`}
                       onClick={() => onNewGame(game.id, "pvp")}
                     >
-                      <span className="mode-entry-zh">雙人</span>
-                      <span className="mode-entry-en">Two Players</span>
+                      {entryLabel(locale, "雙人", "Two Players")}
                     </button>
                   )}
                 </div>
@@ -277,8 +324,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       aria-label={`開始 ${game.name} Play`}
                       onClick={() => onNewGame(game.id)}
                     >
-                      <span className="mode-entry-zh">開始</span>
-                      <span className="mode-entry-en">Play</span>
+                      {entryLabel(locale, "開始", "Play")}
                     </button>
                   )}
                   {game.capabilities.includes("localMultiplayer") && (
@@ -289,8 +335,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       aria-label={`雙人 ${game.name} Two Players`}
                       onClick={() => onNewGame(game.id, "pvp")}
                     >
-                      <span className="mode-entry-zh">雙人</span>
-                      <span className="mode-entry-en">Two Players</span>
+                      {entryLabel(locale, "雙人", "Two Players")}
                     </button>
                   )}
                   {game.capabilities.includes("ai") && (
@@ -301,8 +346,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       aria-label={`對戰電腦 ${game.name} vs Computer`}
                       onClick={() => onNewGame(game.id, "pve")}
                     >
-                      <span className="mode-entry-zh">對戰電腦</span>
-                      <span className="mode-entry-en">vs Computer</span>
+                      {entryLabel(locale, "對戰電腦", "vs Computer")}
                     </button>
                   )}
                 </div>
@@ -315,8 +359,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   aria-label={`雙人對戰 ${game.name} Two Players`}
                   onClick={() => onNewGame(game.id, "pvp")}
                 >
-                  <span className="mode-entry-zh">👥 雙人對戰</span>
-                  <span className="mode-entry-en">Two Players</span>
+                  {entryLabel(locale, "👥 雙人對戰", "Two Players")}
                 </button>
                 <button
                   type="button"
@@ -325,11 +368,25 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   aria-label={`對戰電腦 ${game.name} vs Computer`}
                   onClick={() => onNewGame(game.id, "pve")}
                 >
-                  <span className="mode-entry-zh">🤖 對戰電腦</span>
-                  <span className="mode-entry-en">vs Computer</span>
+                  {entryLabel(locale, "🤖 對戰電腦", "vs Computer")}
                 </button>
               </div>
               )}
+              <div className="card-tools">
+                <button type="button" className="card-tool" data-testid={`tutorial-${game.id}`} onClick={() => onTutorial?.(game.id)}>
+                  {t("home.rules")}
+                </button>
+                {isDailyChallengeGame(game.id) && (
+                  <button
+                    type="button"
+                    className="card-tool"
+                    data-testid={`play-daily-${game.id}`}
+                    onClick={() => (onDaily ? onDaily(game.id) : onNewGame(game.id))}
+                  >
+                    {t("home.today")}
+                  </button>
+                )}
+              </div>
             </article>
           </li>
           );

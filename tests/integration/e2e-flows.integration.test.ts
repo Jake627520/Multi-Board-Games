@@ -127,6 +127,9 @@ describe("E2E Core Flows A through E Integration Suite", () => {
       "connect4",
       "chinese-checkers",
       "jungle",
+      "chess",
+      "go",
+      "junqi",
     ]);
 
     // Instantiate each via registry
