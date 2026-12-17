@@ -8,6 +8,9 @@ import { breakoutManifest } from "./breakout/manifest";
 import { gomokuManifest } from "./gomoku/manifest";
 import { chineseCheckersManifest } from "./chinese-checkers/manifest";
 import { connect4Manifest } from "./connect4/manifest";
+import { chessManifest } from "./chess/manifest";
+import { goManifest } from "./go/manifest";
+import { junqiManifest } from "./junqi/manifest";
 import { jungleManifest } from "./jungle/manifest";
 import { memoryManifest } from "./memory/manifest";
 import { minesweeperManifest } from "./minesweeper/manifest";
@@ -66,6 +69,18 @@ export function createPluginRegistry(): PluginRegistry {
   registry.register({
     manifest: jungleManifest,
     load: () => import("./jungle/engine").then((module) => asEngine(module.createJungleEngine())),
+  });
+  registry.register({
+    manifest: chessManifest,
+    load: () => import("./chess/engine").then((module) => asEngine(module.createChessEngine())),
+  });
+  registry.register({
+    manifest: goManifest,
+    load: () => import("./go/engine").then((module) => asEngine(module.createGoEngine())),
+  });
+  registry.register({
+    manifest: junqiManifest,
+    load: () => import("./junqi/engine").then((module) => asEngine(module.createJunqiEngine())),
   });
   registry.register({
     manifest: game2048Manifest,

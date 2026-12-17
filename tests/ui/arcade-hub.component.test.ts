@@ -22,7 +22,7 @@ describe("arcade hub", () => {
   it("offers solo and two-player arcade games without a computer opponent, and Pong against the computer", () => {
     window.localStorage.clear();
     render(createElement(App));
-    expect(document.querySelectorAll(".game-card")).toHaveLength(16);
+    expect(document.querySelectorAll(".game-card")).toHaveLength(19);
     expect(screen.getByTestId("play-solo-tetris").textContent).toContain("開始");
     expect(screen.getByTestId("play-pvp-tetris").textContent).toContain("雙人");
     expect(screen.queryByTestId("play-pve-tetris")).toBeNull();

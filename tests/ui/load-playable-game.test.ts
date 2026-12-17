@@ -18,6 +18,9 @@ describe("loadPlayableGame", () => {
       "connect4",
       "chinese-checkers",
       "jungle",
+      "chess",
+      "go",
+      "junqi",
       "2048",
       "minesweeper",
       "sudoku",
@@ -34,7 +37,8 @@ describe("loadPlayableGame", () => {
       expect(result.runtime.engine.id).toBe(id);
       const puzzle = id === "2048" || id === "minesweeper" || id === "sudoku" || id === "memory" || id === "wordle";
       const realtime = id === "tetris" || id === "snake" || id === "breakout" || id === "pong";
-      expect(result.runtime.kind).toBe(puzzle ? "puzzle" : realtime ? "realtime" : id === "banqi" ? "hidden-info" : "turn-based");
+      const hidden = id === "banqi" || id === "junqi";
+      expect(result.runtime.kind).toBe(puzzle ? "puzzle" : realtime ? "realtime" : hidden ? "hidden-info" : "turn-based");
       expect(typeof result.Board).toBe("function");
     }
   });

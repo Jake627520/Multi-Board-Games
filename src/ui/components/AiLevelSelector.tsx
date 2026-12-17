@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n";
+
 export type AiLevel = "l1" | "l2";
 
 export interface AiLevelLabels {
@@ -33,11 +35,13 @@ export function AiLevelSelector({
   aiLevel,
   onAiLevelChange,
   disabled = false,
-  labels = DEFAULT_AI_LEVEL_LABELS,
+  labels,
 }: AiLevelSelectorProps) {
+  const { t } = useI18n();
+  const resolved = labels ?? { heading: t("ai.heading"), l1: t("ai.l1"), l2: t("ai.l2") };
   return (
     <div className="game-mode-selector" data-testid="ai-level-selector">
-      <span className="side-label">{labels.heading}</span>
+      <span className="side-label">{resolved.heading}</span>
       <div className="mode-tabs">
         <button
           type="button"
@@ -46,7 +50,7 @@ export function AiLevelSelector({
           disabled={disabled}
           data-testid="ai-level-1"
         >
-          {labels.l1}
+          {resolved.l1}
         </button>
         <button
           type="button"
@@ -55,7 +59,7 @@ export function AiLevelSelector({
           disabled={disabled}
           data-testid="ai-level-2"
         >
-          {labels.l2}
+          {resolved.l2}
         </button>
       </div>
     </div>

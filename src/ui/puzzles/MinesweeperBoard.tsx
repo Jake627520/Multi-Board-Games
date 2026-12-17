@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { peekDailyDate, peekDailySeed } from "../../core/daily/challenge";
 import { readPuzzleStats, writePuzzleStats, type DifficultyStat } from "../../core/puzzle/storage";
 import {
   createMinesweeperEngine,
   type Difficulty,
   type MinesweeperState,
 } from "../../games/minesweeper/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -23,9 +25,11 @@ function elapsed(state: MinesweeperState, now: number): number {
 }
 
 export function MinesweeperBoard({ onProgressChange }: BoardProps) {
+  const { t } = useI18n();
+  const [daily] = useState(() => ({ seed: peekDailySeed("minesweeper"), date: peekDailyDate("minesweeper") }));
   const fresh = useCallback(
-    (difficulty: Difficulty = "beginner") => engine.initialize({ difficulty, seed: Date.now() >>> 0 || 1 }),
-    [],
+    (difficulty: Difficulty = "beginner") => engine.initialize({ difficulty, seed: daily.seed ?? (Date.now() >>> 0 || 1) }),
+    [daily.seed],
   );
   const session = usePuzzleSession({ engine, createInitial: () => fresh(), started, onProgressChange });
   const [flagMode, setFlagMode] = useState(false);
@@ -88,6 +92,7 @@ export function MinesweeperBoard({ onProgressChange }: BoardProps) {
 
   return (
     <section className="puzzle-layout" data-testid="minesweeper-board">
+      {daily.date && <p className="daily-banner" data-testid="daily-banner">{t("daily.banner", { date: daily.date })}</p>}
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>

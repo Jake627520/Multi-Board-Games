@@ -1460,6 +1460,75 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 .thumb-pong { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; background: var(--ink); }
 .thumb-pong span { width: 8px; height: 36px; background: var(--paper); }
 .thumb-pong span:last-child { height: 8px; width: 8px; border-radius: 50%; background: var(--accent); }
+.thumb-chess, .thumb-junqi { display: grid; place-items: center; font-weight: 700; background: var(--wood); }
+.thumb-go { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--wood); }
+
+.chess-board, .go-board, .junqi-board {
+  width: min(100%, 520px);
+  max-width: 100%;
+  display: grid;
+  background: var(--wood);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+}
+.chess-board { grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; }
+.go-board { grid-template-columns: repeat(9, 1fr); aspect-ratio: 1; }
+.junqi-board { grid-template-columns: repeat(5, 1fr); aspect-ratio: 5 / 12; }
+.chess-cell, .go-cell, .junqi-cell {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--wood-line);
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  font-size: clamp(10px, 2.4vw, 16px);
+  cursor: pointer;
+}
+.chess-cell.dark { background: var(--line-soft); }
+.chess-cell.legal, .chess-cell.picked, .junqi-cell.picked { outline: 2px solid var(--accent); }
+.chess-piece.white { color: var(--gold-deep); }
+.chess-piece.black { color: var(--ink); }
+.go-cell { display: grid; place-items: center; background:
+  linear-gradient(var(--wood-line), var(--wood-line)) center / 1px 100% no-repeat,
+  linear-gradient(var(--wood-line), var(--wood-line)) center / 100% 1px no-repeat;
+}
+.go-cell.star::after { content: ""; width: 18%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); }
+.junqi-cell.camp { background: var(--gold-soft); }
+.junqi-cell.hq { background: var(--accent-soft); }
+.junqi-curtain, .tutorial-dialog, .daily-banner, .chess-reason, .go-score {
+  margin: 8px 0;
+}
+.junqi-curtain, .tutorial-dialog {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+}
+.junqi-tray { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.junqi-tray div, .chess-promote, .card-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-tool, .chess-promote button, .junqi-tray button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 8px 10px;
+}
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(33, 27, 20, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 20;
+}
+.tutorial-dialog { max-width: 520px; width: min(100%, 520px); }
+.daily-banner { font-weight: 700; }
+
+@media (max-width: 900px) {
+  .chess-board, .go-board, .junqi-board { width: 100%; }
+}
 
 @media (max-width: 900px) {
   .puzzle-panel { padding: 12px; }

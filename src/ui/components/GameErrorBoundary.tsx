@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import type { GameId } from "../../core/game/types";
 import { clearAutosave } from "../../core/persistence/autosave";
 import { clearArcadeSave } from "../../core/realtime/storage";
+import { currentLocale, translate } from "../../i18n";
 
 interface GameErrorBoundaryProps {
   readonly gameId: GameId;
@@ -47,20 +48,18 @@ export class GameErrorBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.error === null) return this.props.children;
+    const locale = currentLocale();
     return (
       <section className="placeholder" role="alert" data-testid="game-error-fallback">
-        <h2>棋盤發生錯誤</h2>
-        <p>
-          這個棋種的棋盤崩潰了。為避免重新整理後又載入同一份壞存檔而反覆崩潰，
-          已清除這個棋種的自動存檔（手動存檔不受影響）。
-        </p>
+        <h2>{translate(locale, "error.heading")}</h2>
+        <p>{translate(locale, "error.body")}</p>
         <div className="actions">
           <button type="button" onClick={this.retry} data-testid="game-error-retry">
-            開新局
+            {translate(locale, "error.retryLabel")}
           </button>
           {this.props.onGoHome && (
             <button type="button" onClick={this.props.onGoHome} data-testid="game-error-home">
-              回首頁
+              {translate(locale, "load.home")}
             </button>
           )}
         </div>

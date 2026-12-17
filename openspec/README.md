@@ -220,6 +220,20 @@ openspec/
         └── specs/
             └── arcade-games/
                 └── spec.md
+    ├── 028-advanced-board-games/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       ├── chess/spec.md
+    │       ├── go/spec.md
+    │       └── junqi/spec.md
+    └── 029-pwa-offline/
+        ├── proposal.md
+        ├── design.md
+        ├── tasks.md
+        └── specs/
+            └── platform/spec.md
 ```
 
 ## How the Two Directories Relate

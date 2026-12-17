@@ -19,10 +19,10 @@ test.describe("E2E Platform User Flows A through E", () => {
     await expect(page.getByTestId("xiangqi-board")).toBeVisible();
   });
 
-  test("Flow 0: 首頁十六張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
+  test("Flow 0: 首頁十九張卡 -> 進入遊戲 -> 回首頁", async ({ page }) => {
     await page.getByTestId("back-to-home").click();
     await expect(page.getByTestId("game-home")).toBeVisible();
-    await expect(page.locator(".game-card")).toHaveCount(16);
+    await expect(page.locator(".game-card")).toHaveCount(19);
     await expect(page.getByTestId("game-card-banqi")).toBeVisible();
     await expect(page.getByTestId("game-card-reversi")).toBeVisible();
     await expect(page.getByTestId("game-card-connect4")).toBeVisible();

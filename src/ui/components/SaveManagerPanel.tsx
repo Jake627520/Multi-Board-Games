@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SaveMeta } from "../../core/persistence/local-storage";
+import { useI18n } from "../../i18n";
 
 export interface SaveManagerPanelProps {
   readonly listSaves: () => SaveMeta[];
@@ -18,6 +19,7 @@ export function SaveManagerPanel({
   onRename,
   disabled = false,
 }: SaveManagerPanelProps) {
+  const { t } = useI18n();
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -33,12 +35,12 @@ export function SaveManagerPanel({
 
   return (
     <div className="save-manager-panel" data-testid="save-manager">
-      <h3>📁 本機存檔管理</h3>
+      <h3>{t("save.title")}</h3>
 
       <div className="save-new">
         <input
           type="text"
-          placeholder="存檔備註名稱（可選）"
+          placeholder={t("save.placeholder")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           disabled={disabled}
@@ -54,14 +56,14 @@ export function SaveManagerPanel({
           }}
           data-testid="save-submit-btn"
         >
-          儲存目前局
+          {t("save.write")}
         </button>
       </div>
 
       <ul className="save-list" data-testid="save-list">
         {saves.length === 0 && (
           <li className="save-empty" data-testid="save-empty">
-            目前無本機存檔
+            {t("save.empty")}
           </li>
         )}
         {saves.map((s) => (
@@ -83,14 +85,14 @@ export function SaveManagerPanel({
                   }}
                   data-testid="save-rename-confirm"
                 >
-                  確定
+                  {t("save.ok")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingId(null)}
                   data-testid="save-rename-cancel"
                 >
-                  取消
+                  {t("save.cancel")}
                 </button>
               </div>
             ) : (
@@ -108,7 +110,7 @@ export function SaveManagerPanel({
                     onClick={() => onLoad(s.id)}
                     data-testid={`save-load-${s.id}`}
                   >
-                    載入
+                    {t("save.load")}
                   </button>
                   <button
                     type="button"
@@ -118,7 +120,7 @@ export function SaveManagerPanel({
                     }}
                     data-testid={`save-rename-${s.id}`}
                   >
-                    重新命名
+                    {t("save.renameBtn")}
                   </button>
                   <button
                     type="button"
@@ -128,7 +130,7 @@ export function SaveManagerPanel({
                     }}
                     data-testid={`save-delete-${s.id}`}
                   >
-                    刪除
+                    {t("save.delete")}
                   </button>
                 </div>
               </>

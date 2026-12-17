@@ -15,7 +15,7 @@ describe("puzzle hub", () => {
   it("lists the five puzzle games without a computer opponent", () => {
     window.localStorage.clear();
     render(createElement(App));
-    expect(document.querySelectorAll(".game-card")).toHaveLength(16);
+    expect(document.querySelectorAll(".game-card")).toHaveLength(19);
     expect(screen.getByTestId("play-solo-2048").textContent).toContain("開始");
     expect(screen.queryByTestId("play-pve-2048")).toBeNull();
     expect(screen.queryByTestId("play-pve-sudoku")).toBeNull();

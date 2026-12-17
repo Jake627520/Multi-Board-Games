@@ -1,4 +1,5 @@
 import type { Player } from "../../core/game/types";
+import { useI18n } from "../../i18n";
 
 interface StatusBarProps {
   readonly currentPlayer: Player;
@@ -35,23 +36,24 @@ export function StatusBar({
   onReset,
   formatPlayer = defaultFormatPlayer,
 }: StatusBarProps) {
+  const { t } = useI18n();
   return (
     <div className="status-bar-container">
       <div className="status-row" role="status" aria-live="polite">
         {!isGameOver && (
           <span>
-            輪到：<strong>{formatPlayer(currentPlayer)}</strong>
-            {isAiThinking && <span className="ai-thinking">（電腦思考中...）</span>}
+            {t("status.turn")}<strong>{formatPlayer(currentPlayer)}</strong>
+            {isAiThinking && <span className="ai-thinking">{t("status.thinking")}</span>}
           </span>
         )}
-        {inCheck && !isGameOver && <span className="check">將軍！</span>}
+        {inCheck && !isGameOver && <span className="check">{t("status.check")}</span>}
         {isGameOver && winner && (
           <span className="gameover winner">
-            🎉 {formatPlayer(winner)} 獲勝！
+            {t("status.win", { player: formatPlayer(winner) })}
           </span>
         )}
         {isGameOver && isDraw && (
-          <span className="gameover draw">🤝 雙方和局</span>
+          <span className="gameover draw">{t("status.draw")}</span>
         )}
       </div>
 
@@ -59,24 +61,24 @@ export function StatusBar({
         <button
           onClick={onUndo}
           disabled={isAiThinking || isReplayMode}
-          aria-label="悔棋"
-          title={isReplayMode ? "復盤中無法悔棋，請先離開復盤" : undefined}
+          aria-label={t("status.undo")}
+          title={isReplayMode ? t("status.undoReplay") : undefined}
         >
-          悔棋
+          {t("status.undo")}
         </button>
         <button
           onClick={onReset}
           disabled={isAiThinking || isReplayMode}
-          aria-label="重新開始"
-          title={isReplayMode ? "復盤中無法重新開始，請先離開復盤" : undefined}
+          aria-label={t("status.reset")}
+          title={isReplayMode ? t("status.resetReplay") : undefined}
         >
-          重新開始
+          {t("status.reset")}
         </button>
       </div>
 
       {isReplayMode && (
         <div className="muted" data-testid="replay-actions-hint">
-          復盤中：悔棋與重新開始已停用，離開復盤後才能操作。
+          {t("status.replayHint")}
         </div>
       )}
 

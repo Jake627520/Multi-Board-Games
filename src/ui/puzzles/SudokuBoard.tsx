@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
+import { peekDailyDate, peekDailySeed } from "../../core/daily/challenge";
 import { readPuzzleStats, writePuzzleStats } from "../../core/puzzle/storage";
 import { createSudokuEngine, sudokuConflicts, type SudokuInput, type SudokuState } from "../../games/sudoku/engine";
+import { useI18n } from "../../i18n";
 import type { BoardProps } from "../board-props";
 import { usePuzzleSession } from "./usePuzzleSession";
 
@@ -11,7 +13,9 @@ function started(state: SudokuState): boolean {
 }
 
 export function SudokuBoard({ onProgressChange }: BoardProps) {
-  const fresh = useCallback(() => engine.initialize({ seed: Date.now() >>> 0 || 1 }), []);
+  const { t } = useI18n();
+  const [daily] = useState(() => ({ seed: peekDailySeed("sudoku"), date: peekDailyDate("sudoku") }));
+  const fresh = useCallback(() => engine.initialize({ seed: daily.seed ?? (Date.now() >>> 0 || 1) }), [daily.seed]);
   const session = usePuzzleSession({ engine, createInitial: fresh, started, onProgressChange });
   const [selected, setSelected] = useState(0);
   const [notes, setNotes] = useState(false);
@@ -39,6 +43,7 @@ export function SudokuBoard({ onProgressChange }: BoardProps) {
 
   return (
     <section className="puzzle-layout" data-testid="sudoku-board">
+      {daily.date && <p className="daily-banner" data-testid="daily-banner">{t("daily.banner", { date: daily.date })}</p>}
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>

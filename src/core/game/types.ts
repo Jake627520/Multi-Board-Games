@@ -28,7 +28,10 @@ export type GameId =
   | "tetris"
   | "snake"
   | "breakout"
-  | "pong";
+  | "pong"
+  | "chess"
+  | "go"
+  | "junqi";
 
 export interface Position {
   readonly row: number;

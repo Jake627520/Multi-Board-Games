@@ -22,7 +22,7 @@ test.describe("Arcade games", () => {
 
   test("Tetris moves, pauses, resumes, clears a practice line, and restores that score", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".game-card")).toHaveCount(16);
+    await expect(page.locator(".game-card")).toHaveCount(19);
     await page.getByTestId("play-solo-tetris").click();
     const board = page.getByTestId("tetris-board");
     await expect(board).toBeVisible();

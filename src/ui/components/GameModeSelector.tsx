@@ -1,4 +1,5 @@
 import type { Player } from "../../core/game/types";
+import { useI18n } from "../../i18n";
 
 export type GameMode = "pvp" | "pve";
 
@@ -19,6 +20,7 @@ export function GameModeSelector({
   onHumanPlayerChange,
   disabled = false,
 }: GameModeSelectorProps) {
+  const { t } = useI18n();
   return (
     <div className="game-mode-selector" data-testid="game-mode-selector">
       <div className="mode-tabs">
@@ -29,7 +31,7 @@ export function GameModeSelector({
           disabled={disabled}
           data-testid="mode-pvp"
         >
-          👥 雙人對戰 (PvP)
+          {t("mode.pvp")}
         </button>
         <button
           type="button"
@@ -38,13 +40,13 @@ export function GameModeSelector({
           disabled={disabled}
           data-testid="mode-pve"
         >
-          🤖 對戰電腦 (PvE)
+          {t("mode.pve")}
         </button>
       </div>
 
       {mode === "pve" && (
         <div className="side-selector" data-testid="side-selector">
-          <span className="side-label">玩家執方：</span>
+          <span className="side-label">{t("mode.side")}</span>
           <div className="side-buttons">
             {availablePlayers.map((p) => (
               <button

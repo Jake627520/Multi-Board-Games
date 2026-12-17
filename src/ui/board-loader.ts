@@ -40,6 +40,12 @@ export function loadBoard(id: GameId): Promise<ComponentType<BoardProps>> {
       return import("./arcade/BreakoutBoard").then((module) => module.BreakoutBoard);
     case "pong":
       return import("./arcade/PongBoard").then((module) => module.PongBoard);
+    case "chess":
+      return import("./components/ChessBoard").then((module) => module.ChessBoard);
+    case "go":
+      return import("./components/GoBoard").then((module) => module.GoBoard);
+    case "junqi":
+      return import("./components/JunqiBoard").then((module) => module.JunqiBoard);
     default: {
       const unknownId: never = id;
       return Promise.reject(new Error(`No board registered for ${String(unknownId)}`));
