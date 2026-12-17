@@ -76,6 +76,38 @@ describe("首頁「繼續」按鈕與自動存檔", () => {
     ).toBeTruthy();
   });
 
+  it("棋盤一出現就走兩段棋，不會被掛載效果清掉選取", async () => {
+    render(createElement(App));
+    const playAsSoonAsBoard = (
+      gameId: "chinese-checkers" | "jungle",
+      play: () => void,
+    ) =>
+      new Promise<number>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector(`[data-testid="${gameId}-board"]`)) return;
+          observer.disconnect();
+          play();
+          resolve(renderedMoveCount());
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        fireEvent.click(screen.getByTestId(`play-pvp-${gameId}`));
+      });
+
+    expect(
+      await playAsSoonAsBoard("chinese-checkers", () => {
+        clickCell(13, 0);
+        clickCell(12, 4);
+      }),
+    ).toBe(1);
+    goHome();
+    expect(
+      await playAsSoonAsBoard("jungle", () => {
+        clickCell(0, 0);
+        clickCell(1, 0);
+      }),
+    ).toBe(1);
+  });
+
   it("每一款棋都一樣：走一步 → 回首頁 → 繼續 → 步數還原", async () => {
     render(createElement(App));
     const plays: Record<string, () => void> = {
