@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { CELLS } from "../../games/chinese-checkers/board";
 import { createChineseCheckersEngine } from "../../games/chinese-checkers/engine";
 import { createChineseCheckersAiLevel1, createChineseCheckersAiLevel2 } from "../../games/chinese-checkers/ai";
@@ -89,7 +89,10 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
     canAct,
   });
 
-  useEffect(() => {
+  // Layout, not a passive effect: a click can land in the same turn the board
+  // appears, and a deferred mount effect would clear that selection before the
+  // destination click.
+  useLayoutEffect(() => {
     setSelected(null);
     tapConfirm.cancelPending();
     // eslint-disable-next-line react-hooks/exhaustive-deps

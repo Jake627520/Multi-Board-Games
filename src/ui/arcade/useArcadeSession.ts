@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { advanceRealtime } from "../../core/realtime/loop";
 import { clearArcadeSave, readArcadeSave, readArcadeStats, writeArcadeSave, writeArcadeStats } from "../../core/realtime/storage";
 import type { RealtimeEngine } from "../../core/realtime/types";
@@ -25,6 +25,8 @@ export function useArcadeSession<State, Input>(options: {
   readonly markers: (state: State) => ArcadeMarkers;
   readonly draw: (canvas: HTMLCanvasElement, state: State) => void;
   readonly onProgressChange?: (inProgress: boolean) => void;
+  /** Called when the simulated state object changes, including frames that do not re-render. */
+  readonly onStep?: (previous: State, next: State) => void;
   readonly rootRef: RefObject<HTMLElement | null>;
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
 }): {
@@ -71,27 +73,40 @@ export function useArcadeSession<State, Input>(options: {
     }
   }, []);
 
+  const writeMarkers = (current: State) => {
+    const opts = optionsRef.current;
+    const root = opts.rootRef.current;
+    if (!root) return;
+    const markers = opts.markers(current);
+    root.dataset.phase = markers.phase;
+    root.dataset.score = markers.score;
+    root.dataset.detail = markers.detail;
+    root.dataset.mode = markers.mode;
+  };
+
   const paint = useCallback((current: State, push: boolean) => {
     const opts = optionsRef.current;
     clockRef.current = { state: current, accumulatorMs: clockRef.current.accumulatorMs };
     const canvas = opts.canvasRef.current;
     if (canvas) opts.draw(canvas, current);
-    const root = opts.rootRef.current;
-    if (root) {
-      const markers = opts.markers(current);
-      root.dataset.phase = markers.phase;
-      root.dataset.score = markers.score;
-      root.dataset.detail = markers.detail;
-      root.dataset.mode = markers.mode;
-    }
+    writeMarkers(current);
     if (push) setState(current);
   }, []);
 
+  // data-phase is not in the shell's JSX. Publish it in the commit, before a
+  // test can observe the board element without the attribute. The passive
+  // loop below keeps detail fresh between those commits.
+  useLayoutEffect(() => {
+    writeMarkers(state);
+  }, [state]);
+
   const apply = useCallback(
     (input: Input) => {
-      const next = optionsRef.current.engine.input(clockRef.current.state, input);
+      const previous = clockRef.current.state;
+      const next = optionsRef.current.engine.input(previous, input);
       paint(next, true);
       persist(next);
+      if (next !== previous) optionsRef.current.onStep?.(previous, next);
     },
     [paint, persist],
   );
@@ -122,9 +137,11 @@ export function useArcadeSession<State, Input>(options: {
       try {
         const opts = optionsRef.current;
         const held = opts.heldRef.current;
+        const previous = clockRef.current.state;
         if (held) {
           clockRef.current = advanceRealtime(opts.engine, clockRef.current, elapsed, held);
         }
+        if (clockRef.current.state !== previous) opts.onStep?.(previous, clockRef.current.state);
         const before = opts.rootRef.current
           ? `${opts.rootRef.current.dataset.phase}|${opts.rootRef.current.dataset.score}|${opts.rootRef.current.dataset.mode}`
           : "";

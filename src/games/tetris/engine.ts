@@ -16,15 +16,36 @@ export type PieceId = (typeof PIECE_IDS)[number];
 const COLOR: Record<PieceId, number> = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7 };
 const GARBAGE_COLOR = 8;
 
-const KICKS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [-2, 0],
-  [2, 0],
-  [0, -2],
-];
+/** 31 steps × 16ms ≈ 500ms. A grounded piece locks when this elapses. */
+export const TETRIS_LOCK_DELAY_STEPS = Math.round(500 / TETRIS_STEP_MS);
+/** Successful grounded moves or rotations that may restart the lock timer. */
+export const TETRIS_LOCK_RESETS = 15;
+
+/**
+ * Official SRS offsets as [dCol, dRow]. Guideline Y is up; this board's row
+ * grows downward, so those Y values are negated. O does not kick.
+ */
+const JLSTZ_KICKS: Record<string, readonly (readonly [number, number])[]> = {
+  "0>1": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  "1>0": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+  "1>2": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+  "2>1": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  "2>3": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+  "3>2": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  "3>0": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  "0>3": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+};
+
+const I_KICKS: Record<string, readonly (readonly [number, number])[]> = {
+  "0>1": [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+  "1>0": [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
+  "1>2": [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
+  "2>1": [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+  "2>3": [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
+  "3>2": [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+  "3>0": [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+  "0>3": [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
+};
 
 const BASE: Record<PieceId, readonly (readonly number[])[]> = {
   I: [
@@ -114,6 +135,13 @@ export interface Well {
   readonly level: number;
   readonly alive: boolean;
   readonly dropTicks: number;
+  /** Steps spent on the ground during the current lock. */
+  readonly lockTicks: number;
+  /** Grounded moves or rotations that have already restarted this lock. */
+  readonly lockResets: number;
+  readonly held: PieceId | null;
+  /** True after Hold, until the active piece locks. */
+  readonly holdUsed: boolean;
 }
 
 export interface TetrisState {
@@ -126,7 +154,7 @@ export interface TetrisState {
   readonly tick: number;
 }
 
-export type TetrisAction = "left" | "right" | "rotate" | "hard" | "pause";
+export type TetrisAction = "left" | "right" | "rotate" | "rotateCCW" | "hard" | "hold" | "pause";
 
 export type TetrisInput =
   | { readonly kind: "tap"; readonly player: 0 | 1; readonly action: TetrisAction }
@@ -138,6 +166,7 @@ export interface TetrisWellFrame {
   readonly lines: number;
   readonly level: number;
   readonly next: PieceId;
+  readonly held: PieceId | null;
   readonly alive: boolean;
 }
 
@@ -222,7 +251,15 @@ function emptyWell(active: PieceId, next: PieceId, bag: readonly PieceId[]): Wel
     level: 1,
     alive: true,
     dropTicks: 0,
+    lockTicks: 0,
+    lockResets: 0,
+    held: null,
+    holdUsed: false,
   };
+}
+
+export function tetrisPreviewRows(id: PieceId): readonly (readonly number[])[] {
+  return SHAPES[id][0] ?? [];
 }
 
 function paint(well: Well): number[] {
@@ -294,6 +331,9 @@ function lockWell(well: Well, piece: ActivePiece): { readonly well: Well; readon
       level: 1 + Math.floor(lines / 10),
       alive,
       dropTicks: 0,
+      lockTicks: 0,
+      lockResets: 0,
+      holdUsed: false,
     },
   };
 }
@@ -325,21 +365,58 @@ function settle(state: TetrisState): TetrisState {
   return state.phase === "over" ? { ...state, phase: "playing" } : state;
 }
 
+function onGround(cells: readonly number[], piece: ActivePiece): boolean {
+  return !fits(cells, { ...piece, row: piece.row + 1 });
+}
+
+function noteMotion(well: Well, piece: ActivePiece): Well {
+  if (!onGround(well.cells, piece)) {
+    return { ...well, active: piece, lockTicks: 0, lockResets: 0 };
+  }
+  if (well.lockResets >= TETRIS_LOCK_RESETS) return { ...well, active: piece };
+  return { ...well, active: piece, lockTicks: 0, lockResets: well.lockResets + 1 };
+}
+
 function shift(well: Well, row: number, col: number): Well {
   if (!well.active || !well.alive) return well;
   const moved = { ...well.active, row: well.active.row + row, col: well.active.col + col };
   if (!fits(well.cells, moved)) return well;
-  return { ...well, active: moved };
+  return noteMotion(well, moved);
 }
 
-function rotate(well: Well): Well {
-  if (!well.active || !well.alive) return well;
-  const rot = (well.active.rot + 1) & 3;
-  for (const [col, row] of KICKS) {
-    const moved = { ...well.active, rot, row: well.active.row + row, col: well.active.col + col };
-    if (fits(well.cells, moved)) return { ...well, active: moved };
+function rotate(well: Well, direction: 1 | -1): Well {
+  if (!well.active || !well.alive || well.active.id === "O") return well;
+  const from = well.active.rot & 3;
+  const to = (from + direction + 4) & 3;
+  const table = well.active.id === "I" ? I_KICKS : JLSTZ_KICKS;
+  const kicks = table[`${from}>${to}`] ?? [[0, 0]];
+  for (const [col, row] of kicks) {
+    const moved = { ...well.active, rot: to, row: well.active.row + row, col: well.active.col + col };
+    if (fits(well.cells, moved)) return noteMotion(well, moved);
   }
   return well;
+}
+
+function holdWell(state: TetrisState, index: number): TetrisState {
+  const well = state.wells[index];
+  if (!well?.active || !well.alive || well.holdUsed) return state;
+  const current = well.active.id;
+  const incoming = well.held ?? well.next;
+  const spawned = spawnPiece(incoming);
+  const placed = fits(well.cells, spawned);
+  const swapped: Well = {
+    ...well,
+    active: placed ? spawned : null,
+    alive: placed,
+    held: current,
+    holdUsed: true,
+    dropTicks: 0,
+    lockTicks: 0,
+    lockResets: 0,
+  };
+  if (!placed) return settle(replaceWell(state, index, swapped));
+  if (well.held == null) return withWellRng(state, index, swapped, 0);
+  return replaceWell(state, index, swapped);
 }
 
 function hardDrop(state: TetrisState, index: number): TetrisState {
@@ -360,18 +437,17 @@ function dropOne(state: TetrisState, index: number, soft: boolean): TetrisState 
   const well = state.wells[index];
   if (!well?.active || !well.alive) return state;
   const moved = { ...well.active, row: well.active.row + 1 };
-  if (fits(well.cells, moved)) {
-    const wells = state.wells.slice();
-    wells[index] = {
-      ...well,
-      active: moved,
-      score: well.score + (soft ? SOFT_DROP_SCORE : 0),
-      dropTicks: 0,
-    };
-    return { ...state, wells };
-  }
-  const locked = lockWell(well, well.active);
-  return withWellRng(state, index, locked.well, locked.cleared);
+  if (!fits(well.cells, moved)) return state;
+  const wells = state.wells.slice();
+  wells[index] = {
+    ...well,
+    active: moved,
+    score: well.score + (soft ? SOFT_DROP_SCORE : 0),
+    dropTicks: 0,
+    lockTicks: 0,
+    lockResets: 0,
+  };
+  return { ...state, wells };
 }
 
 function replaceWell(state: TetrisState, index: number, well: Well): TetrisState {
@@ -430,22 +506,43 @@ function isPieceId(value: unknown): value is PieceId {
   return typeof value === "string" && (PIECE_IDS as readonly string[]).includes(value);
 }
 
-function isWell(value: unknown): value is Well {
-  if (typeof value !== "object" || value === null) return false;
+function readWell(value: unknown): Well | null {
+  if (typeof value !== "object" || value === null) return null;
   const well = value as Partial<Well>;
-  return (
-    Array.isArray(well.cells) &&
-    well.cells.length === TETRIS_COLS * TETRIS_ROWS &&
-    well.cells.every((cell) => typeof cell === "number") &&
-    isPieceId(well.next) &&
-    Array.isArray(well.bag) &&
-    well.bag.every((piece) => isPieceId(piece)) &&
-    typeof well.score === "number" &&
-    typeof well.lines === "number" &&
-    typeof well.level === "number" &&
-    typeof well.alive === "boolean" &&
-    typeof well.dropTicks === "number"
-  );
+  if (
+    !Array.isArray(well.cells) ||
+    well.cells.length !== TETRIS_COLS * TETRIS_ROWS ||
+    !well.cells.every((cell) => typeof cell === "number") ||
+    !isPieceId(well.next) ||
+    !Array.isArray(well.bag) ||
+    !well.bag.every((piece) => isPieceId(piece)) ||
+    typeof well.score !== "number" ||
+    typeof well.lines !== "number" ||
+    typeof well.level !== "number" ||
+    typeof well.alive !== "boolean" ||
+    typeof well.dropTicks !== "number"
+  ) {
+    return null;
+  }
+  if (well.held != null && !isPieceId(well.held)) return null;
+  if (well.holdUsed != null && typeof well.holdUsed !== "boolean") return null;
+  if (well.lockTicks != null && typeof well.lockTicks !== "number") return null;
+  if (well.lockResets != null && typeof well.lockResets !== "number") return null;
+  return {
+    cells: well.cells,
+    active: well.active ?? null,
+    next: well.next,
+    bag: well.bag,
+    score: well.score,
+    lines: well.lines,
+    level: well.level,
+    alive: well.alive,
+    dropTicks: well.dropTicks,
+    lockTicks: well.lockTicks ?? 0,
+    lockResets: well.lockResets ?? 0,
+    held: well.held ?? null,
+    holdUsed: well.holdUsed ?? false,
+  };
 }
 
 export function createTetrisEngine(): RealtimeEngine<TetrisState, TetrisInput, TetrisFrame> {
@@ -468,7 +565,9 @@ export function createTetrisEngine(): RealtimeEngine<TetrisState, TetrisInput, T
       if (!well?.alive) return state;
       if (input.action === "left") return replaceWell(state, index, shift(well, 0, -1));
       if (input.action === "right") return replaceWell(state, index, shift(well, 0, 1));
-      if (input.action === "rotate") return replaceWell(state, index, rotate(well));
+      if (input.action === "rotate") return replaceWell(state, index, rotate(well, 1));
+      if (input.action === "rotateCCW") return replaceWell(state, index, rotate(well, -1));
+      if (input.action === "hold") return holdWell(state, index);
       return hardDrop(state, index);
     },
     update(state, held) {
@@ -478,6 +577,17 @@ export function createTetrisEngine(): RealtimeEngine<TetrisState, TetrisInput, T
       for (let index = 0; index < next.wells.length; index += 1) {
         const well = next.wells[index];
         if (!well?.alive || !well.active) continue;
+        if (onGround(well.cells, well.active)) {
+          const ticks = well.lockTicks + 1;
+          if (ticks >= TETRIS_LOCK_DELAY_STEPS) {
+            const locked = lockWell(well, well.active);
+            next = withWellRng(next, index, locked.well, locked.cleared);
+          } else {
+            next = replaceWell(next, index, { ...well, lockTicks: ticks });
+          }
+          if (next.phase !== "playing") break;
+          continue;
+        }
         const ticks = well.dropTicks + 1;
         const interval = soft[index] ? SOFT_DROP_STEPS : gravitySteps(well.level);
         if (ticks < interval) {
@@ -500,6 +610,7 @@ export function createTetrisEngine(): RealtimeEngine<TetrisState, TetrisInput, T
           lines: well.lines,
           level: well.level,
           next: well.next,
+          held: well.held,
           alive: well.alive,
         })),
       };
@@ -525,11 +636,22 @@ export function createTetrisEngine(): RealtimeEngine<TetrisState, TetrisInput, T
       if (state.phase !== "playing" && state.phase !== "paused" && state.phase !== "over") {
         throw new Error("Invalid tetris save");
       }
-      if (!Array.isArray(state.wells) || !state.wells.every((well) => isWell(well))) throw new Error("Invalid tetris save");
+      if (!Array.isArray(state.wells)) throw new Error("Invalid tetris save");
+      const wells = state.wells.map((well) => readWell(well));
+      if (wells.some((well) => well === null)) throw new Error("Invalid tetris save");
       if (state.mode === "solo" && state.wells.length !== 1) throw new Error("Invalid tetris save");
       if (state.mode === "versus" && state.wells.length !== 2) throw new Error("Invalid tetris save");
       if (typeof state.rng !== "number" || typeof state.tick !== "number") throw new Error("Invalid tetris save");
-      return state as TetrisState;
+      const winner = state.winner === 0 || state.winner === 1 ? state.winner : null;
+      return {
+        format: "tetris-v1",
+        mode: state.mode,
+        phase: state.phase,
+        winner,
+        rng: state.rng,
+        tick: state.tick,
+        wells: wells as Well[],
+      };
     },
   };
   return engine;

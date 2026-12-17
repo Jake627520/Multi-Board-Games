@@ -995,7 +995,7 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 }
 
 /* ===== 首頁：三張遊戲卡（由 registry.list() 產生） ===== */
-.topbar-nav { display: flex; align-items: center; gap: 10px; }
+.topbar-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; max-width: 100%; min-width: 0; }
 .home-link {
   border: 1px solid var(--line); background: var(--card); color: var(--ink);
   padding: 10px 14px; border-radius: 3px; cursor: pointer; font-weight: 600;
@@ -1205,6 +1205,7 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; }
+  .topbar > div, .topbar-nav { width: 100%; }
   .home-link { min-height: 44px; }
   .mode-btn,
   .side-btn {
@@ -1422,6 +1423,25 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 .thumb-wordle .ok { background: var(--good); }
 .thumb-wordle .maybe { background: var(--gold); }
 .thumb-wordle .no { background: var(--ink-2); }
+
+.sound-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; min-width: 0; }
+.sound-mute, .sound-volume {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 3px; font-weight: 600;
+}
+.sound-mute { padding: 8px 12px; cursor: pointer; }
+.sound-volume { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; min-width: 0; }
+.sound-volume input { width: 72px; max-width: 100%; min-width: 0; accent-color: var(--accent); }
+.tetris-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.tetris-preview-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.tetris-preview-box {
+  min-width: 52px; min-height: 40px; padding: 4px;
+  border: 1px solid var(--line); background: var(--ink); border-radius: 3px;
+}
+.tetris-preview-row { display: flex; gap: 2px; }
+.tetris-mini { width: 8px; height: 8px; background: transparent; }
+.tetris-mini.on { background: var(--gold); }
+.tetris-preview-empty { color: var(--paper); font-size: 14px; }
 
 .arcade-stage { margin: 0 auto; max-width: 100%; }
 .arcade-canvas { width: 100%; height: auto; display: block; background: var(--ink); border-radius: 4px; touch-action: none; }

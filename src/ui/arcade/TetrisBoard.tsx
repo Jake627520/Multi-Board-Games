@@ -2,11 +2,14 @@ import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import {
   createTetrisEngine,
+  tetrisPreviewRows,
   TETRIS_IDLE,
+  type PieceId,
   type TetrisInput,
   type TetrisState,
 } from "../../games/tetris/engine";
 import type { BoardProps } from "../board-props";
+import { cueTetris } from "../sound/arcade-cues";
 import { ArcadeShell, HoldButton } from "./ArcadeShell";
 import { drawTetris, tetrisStage } from "./draw";
 import { readFreshOrSaved, useArcadeSession } from "./useArcadeSession";
@@ -48,10 +51,11 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
       mode: state.mode,
       score: state.wells.map((well) => String(well.score)).join("-"),
       detail: state.wells
-        .map((well) => (well.active ? `r${well.active.row}c${well.active.col}` : "x"))
+        .map((well) => (well.active ? `r${well.active.row}c${well.active.col}o${well.active.rot}` : "x"))
         .join(";"),
     }),
     draw: (canvas, state) => drawTetris(canvas, engine.render(state)),
+    onStep: cueTetris,
     onProgressChange,
     rootRef,
     canvasRef,
@@ -62,18 +66,22 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === " " && event.target instanceof HTMLButtonElement) return;
       const key = event.key.toLowerCase();
-      const tap = (player: 0 | 1, action: "left" | "right" | "rotate" | "hard" | "pause") => {
+      const tap = (player: 0 | 1, action: "left" | "right" | "rotate" | "rotateCCW" | "hard" | "hold" | "pause") => {
         event.preventDefault();
         apply({ kind: "tap", player, action });
       };
       if (event.key === "ArrowLeft") tap(0, "left");
       else if (event.key === "ArrowRight") tap(0, "right");
       else if (event.key === "ArrowUp") tap(0, "rotate");
+      else if (key === "z" || event.key === "Control") tap(0, "rotateCCW");
+      else if (key === "c" || event.key === "Shift") tap(0, "hold");
       else if (event.key === " ") tap(0, "hard");
       else if (key === "a") tap(1, "left");
       else if (key === "d") tap(1, "right");
       else if (key === "w") tap(1, "rotate");
+      else if (key === "e") tap(1, "rotateCCW");
       else if (key === "q") tap(1, "hard");
+      else if (key === "x") tap(1, "hold");
       else if (key === "p" || event.key === "Escape") tap(0, "pause");
       else if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -115,10 +123,11 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
               : "雙方都頂到了。"
           : "頂到了。"
         : state.mode === "versus"
-          ? "甲用方向鍵，乙用 A D W Q。P 暫停。"
-          : "方向鍵移動，上旋轉，空白硬降。P 暫停。";
+          ? "甲用方向鍵、Z、C。乙用 A D W E Q X。P 暫停。"
+          : "方向鍵移動，上旋轉，Z 逆轉，C 暫存，空白硬降。P 暫停。";
 
-  const tap = (player: 0 | 1, action: "left" | "right" | "rotate" | "hard") => () => apply({ kind: "tap", player, action });
+  const tap = (player: 0 | 1, action: "left" | "right" | "rotate" | "rotateCCW" | "hard" | "hold") => () =>
+    apply({ kind: "tap", player, action });
 
   return (
     <ArcadeShell
@@ -132,9 +141,21 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
       rootRef={rootRef}
       canvasRef={canvasRef}
     >
+      <div className="tetris-previews">
+        {state.wells.map((well, index) => (
+          <PiecePreview
+            key={index}
+            id={well.held}
+            testId={index === 0 ? "tetris-held" : "tetris-p2-held"}
+            label={state.mode === "versus" ? (index === 0 ? "甲暫存" : "乙暫存") : "暫存"}
+          />
+        ))}
+      </div>
       <button type="button" data-testid="tetris-left" onClick={tap(0, "left")}>左</button>
       <button type="button" data-testid="tetris-right" onClick={tap(0, "right")}>右</button>
       <button type="button" data-testid="tetris-rotate" onClick={tap(0, "rotate")}>轉</button>
+      <button type="button" data-testid="tetris-rotate-ccw" onClick={tap(0, "rotateCCW")}>逆轉</button>
+      <button type="button" data-testid="tetris-hold" onClick={tap(0, "hold")}>暫存</button>
       <HoldButton testId="tetris-soft" label="緩降" onDown={() => setSoft(0, true)} onUp={() => setSoft(0, false)} />
       <button type="button" data-testid="tetris-drop" onClick={tap(0, "hard")}>硬降</button>
       {state.mode === "versus" && (
@@ -142,6 +163,8 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
           <button type="button" data-testid="tetris-p2-left" onClick={tap(1, "left")}>乙左</button>
           <button type="button" data-testid="tetris-p2-right" onClick={tap(1, "right")}>乙右</button>
           <button type="button" data-testid="tetris-p2-rotate" onClick={tap(1, "rotate")}>乙轉</button>
+          <button type="button" data-testid="tetris-p2-rotate-ccw" onClick={tap(1, "rotateCCW")}>乙逆</button>
+          <button type="button" data-testid="tetris-p2-hold" onClick={tap(1, "hold")}>乙存</button>
           <button type="button" data-testid="tetris-p2-drop" onClick={tap(1, "hard")}>乙降</button>
         </>
       )}
@@ -159,5 +182,27 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
         新遊戲
       </button>
     </ArcadeShell>
+  );
+}
+
+function PiecePreview(props: { readonly id: PieceId | null; readonly testId: string; readonly label: string }) {
+  const rows = props.id ? tetrisPreviewRows(props.id) : [];
+  return (
+    <div className="tetris-preview" data-testid={props.testId} data-piece={props.id ?? ""}>
+      <span className="tetris-preview-label">{props.label}</span>
+      <div className="tetris-preview-box" aria-hidden="true">
+        {props.id ? (
+          rows.map((row, rowIndex) => (
+            <div key={rowIndex} className="tetris-preview-row">
+              {row.map((cell, colIndex) => (
+                <span key={colIndex} className={cell ? "tetris-mini on" : "tetris-mini"} />
+              ))}
+            </div>
+          ))
+        ) : (
+          <span className="tetris-preview-empty">—</span>
+        )}
+      </div>
+    </div>
   );
 }

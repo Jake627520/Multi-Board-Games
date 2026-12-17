@@ -23,6 +23,7 @@ import {
   writeAutosave,
   type AutosaveUi,
 } from "../../core/persistence/autosave";
+import { playSound } from "../sound/sound-manager";
 
 /**
  * 模組層級常數：若每次 render 都新建這個物件，下面 useMemo 的依賴陣列
@@ -132,6 +133,15 @@ export function useGameSession<State, Move, ViewState = State>(
 
   const formatMove = options?.formatMove;
 
+  const cueBoard = (before: State, after: State) => {
+    if (before === after) return;
+    if (engine.isGameOver(after) && !engine.isGameOver(before)) {
+      playSound(engine.getWinner(after) ? "win" : "over");
+      return;
+    }
+    playSound("place");
+  };
+
   // ---------- 對戰操作 ----------
   function move(m: Move): boolean {
     if (isReplayMode || isAiThinkingRef.current) return false;
@@ -140,6 +150,7 @@ export function useGameSession<State, Move, ViewState = State>(
       const notation = formatMove ? formatMove(m, state) : undefined;
       const nextState = session.move(m, notation);
       setState(nextState);
+      cueBoard(state, nextState);
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "移動失敗");
@@ -367,6 +378,7 @@ export function useGameSession<State, Move, ViewState = State>(
             : undefined;
           const nextState = session.move(chosenMove, notation);
           setState(nextState);
+          cueBoard(stateRef.current, nextState);
         } catch (err) {
           if (!cancelled) {
             setError(err instanceof Error ? err.message : "AI 走步失敗");

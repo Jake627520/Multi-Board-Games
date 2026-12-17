@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PuzzleEngine } from "../../core/puzzle/types";
 import { clearPuzzleSave, readPuzzleSave, writePuzzleSave } from "../../core/puzzle/storage";
+import { playSound } from "../sound/sound-manager";
 
 /**
  * Holds one puzzle's state in the board, and writes a puzzle save.
@@ -46,9 +47,13 @@ export function usePuzzleSession<State, Input>(options: {
   }, [engine, onProgressChange, started, state]);
 
   const commit = useCallback((next: State) => {
+    const previous = stateRef.current;
     stateRef.current = next;
     setState(next);
-  }, []);
+    if (previous === next) return;
+    if (!engine.complete(previous) && engine.complete(next)) playSound("win");
+    else playSound(engine.id === "memory" ? "flip" : "click");
+  }, [engine]);
 
   const getState = useCallback(() => stateRef.current, []);
 

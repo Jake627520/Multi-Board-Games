@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ANIMAL_LABEL, denOwner, isRiver, trapOwner } from "../../games/jungle/board";
 import { createJungleEngine } from "../../games/jungle/engine";
 import { createJungleAiLevel1, createJungleAiLevel2 } from "../../games/jungle/ai";
@@ -98,7 +98,10 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
     canAct,
   });
 
-  useEffect(() => {
+  // Layout, not a passive effect: a click can land in the same turn the board
+  // appears, and a deferred mount effect would clear that selection before the
+  // destination click.
+  useLayoutEffect(() => {
     setSelected(null);
     tapConfirm.cancelPending();
     // eslint-disable-next-line react-hooks/exhaustive-deps

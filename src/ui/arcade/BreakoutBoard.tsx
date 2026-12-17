@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { readArcadeStats } from "../../core/realtime/storage";
 import { createBreakoutEngine, type BreakoutInput, type BreakoutState } from "../../games/breakout/engine";
 import type { BoardProps } from "../board-props";
+import { cueBreakout } from "../sound/arcade-cues";
 import { ArcadeShell, HoldButton } from "./ArcadeShell";
 import { breakoutStage, drawBreakout } from "./draw";
 import { readFreshOrSaved, useArcadeSession } from "./useArcadeSession";
@@ -30,6 +31,7 @@ export function BreakoutBoard({ onProgressChange }: BoardProps) {
       detail: `${Math.round(state.ball.x)},${Math.round(state.ball.y)}`,
     }),
     draw: (canvas, state) => drawBreakout(canvas, engine.render(state)),
+    onStep: cueBreakout,
     onProgressChange,
     rootRef,
     canvasRef,
