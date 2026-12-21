@@ -25,7 +25,7 @@ async function hanOutsideGlyphs(page: Page, selector: string): Promise<string[]>
 test("English mode translates original board, puzzle, and arcade games", async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/");
-  await page.getByTestId("language-switch").click();
+  await page.getByTestId("language-switch").selectOption("en");
   await expect(page.getByRole("heading", { name: "Multi Board Games" })).toBeVisible();
 
   await page.getByTestId("play-pvp-xiangqi").click();
@@ -63,7 +63,7 @@ test("English mode translates original board, puzzle, and arcade games", async (
   await expect(page.getByTestId("tetris-status")).toContainText("hard-drops");
   expect(await hanOutsideGlyphs(page, ".puzzle-layout")).toEqual([]);
 
-  await page.getByTestId("language-switch").click();
+  await page.getByTestId("language-switch").selectOption("zh-Hant");
   await expect(page.getByRole("heading", { name: "俄羅斯方塊" })).toBeVisible();
   await expect(page.getByTestId("tetris-pause")).toHaveText("暫停");
 });

@@ -181,7 +181,7 @@ describe("首頁對手入口（雙人 / 對電腦）", () => {
     await waitForBoard("xiangqi");
     expect(isActive(pveBtn())).toBe(true);
 
-    const select = screen.getByRole("combobox");
+    const select = screen.getByTestId("game-switcher-select");
     fireEvent.change(select, { target: { value: "gomoku" } });
     await waitForBoard("gomoku");
     expect(isActive(pvpBtn())).toBe(true);

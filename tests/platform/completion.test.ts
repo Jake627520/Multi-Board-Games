@@ -9,17 +9,23 @@ describe("platform completion helpers", () => {
   it("keeps Traditional Chinese as the default copy and switches known shell strings", () => {
     expect(translate("zh-Hant", "app.title")).toBe("多棋類遊戲平台");
     expect(translate("en", "app.title")).toBe("Multi Board Games");
+    expect(translate("ja", "app.title")).toBe("ボードゲーム集");
+    expect(translate("ko", "app.title")).toBe("보드게임 모음");
     expect(translate("zh-Hant", "status.undo")).toBe("悔棋");
     expect(translate("en", "home.pvp")).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(translate("ko", "home.pvp")).not.toMatch(/[\u4e00-\u9fff]/);
   });
 
-  it("gives every game a tutorial in both languages", () => {
+  it("gives every game a tutorial in all four languages", () => {
     const ids = Object.keys(TUTORIALS) as GameId[];
     expect(ids).toHaveLength(19);
     for (const id of ids) {
       expect(TUTORIALS[id].steps["zh-Hant"].length).toBeGreaterThan(0);
       expect(TUTORIALS[id].steps.en.length).toBeGreaterThan(0);
+      expect(TUTORIALS[id].steps.ja.length).toBeGreaterThan(0);
+      expect(TUTORIALS[id].steps.ko.length).toBeGreaterThan(0);
       expect(TUTORIALS[id].steps.en.join(" ")).not.toMatch(/[\u4e00-\u9fff]/);
+      expect(TUTORIALS[id].steps.ko.join(" ")).not.toMatch(/[\u4e00-\u9fff]/);
     }
   });
 

@@ -137,7 +137,7 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            {locale === "zh-Hant" && <div className="latin-name">Memory Match</div>}
+            {locale !== "en" && <div className="latin-name">Memory Match</div>}
             <h2>{t("memory.title")}</h2>
           </div>
           <div className="puzzle-scores">
@@ -186,11 +186,11 @@ export function MemoryBoard({ onProgressChange, initialMode }: BoardProps) {
               data-testid={`card-${index}`}
               data-face={card.face}
               aria-label={
-                locale === "en"
-                  ? card.face === "down"
+                locale === "zh-Hant"
+                  ? undefined
+                  : card.face === "down"
                     ? t("memory.faceDown")
                     : t(PLANT_KEY[card.symbol] ?? "memory.faceDown")
-                  : undefined
               }
               onClick={() => flip(index)}
             >

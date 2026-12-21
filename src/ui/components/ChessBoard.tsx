@@ -125,7 +125,7 @@ export function ChessBoard({ onProgressChange, initialMode }: BoardProps) {
           formatPlayer={(player) => (player === "white" ? t("chess.white") : t("chess.black"))}
         />
         {reason && <p className="chess-reason" data-testid="chess-reason">{reason}</p>}
-        <div className="chess-board" data-testid="chess-board" role="grid" aria-label="8x8 chess">
+        <div className="chess-board" data-testid="chess-board" role="grid" aria-label={t("chess.boardAria")}>
           {viewState.board.map((row, r) =>
             row.map((cell, c) => {
               const dark = (r + c) % 2 === 1;
@@ -165,6 +165,7 @@ export function ChessBoard({ onProgressChange, initialMode }: BoardProps) {
       </div>
       <BoardSidePanel
         session={session}
+        gameId="chess"
         latinName={engine.latinName}
         name={engine.name}
         badge="8 × 8"

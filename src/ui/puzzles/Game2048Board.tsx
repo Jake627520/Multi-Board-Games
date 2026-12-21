@@ -81,7 +81,7 @@ export function Game2048Board({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            {locale === "zh-Hant" && <div className="latin-name">2048</div>}
+            {locale !== "en" && <div className="latin-name">2048</div>}
             <h2>2048</h2>
           </div>
           <div className="puzzle-scores">

@@ -203,6 +203,7 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
 
       <BoardSidePanel
         session={session}
+        gameId="chinese-checkers"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.checkers")}
@@ -216,7 +217,7 @@ export function ChineseCheckersBoard({ onProgressChange, initialMode }: BoardPro
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted"><p>{t("cc.rules")}</p></div>
             <div className="legend">

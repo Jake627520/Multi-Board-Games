@@ -103,7 +103,7 @@ export function PongBoard({ onProgressChange, initialMode }: BoardProps) {
     <ArcadeShell
       gameId="pong"
       latin={locale === "en" ? "" : "Pong"}
-      title={locale === "en" ? "Pong" : "乒乓球"}
+      title={t("pong.title")}
       status={status}
       scoreLabel={`${state.score[0]} : ${state.score[1]}`}
       stats={t("pong.stats", { plays: stats.plays, wins: stats.wins })}

@@ -232,6 +232,7 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
 
       <BoardSidePanel
         session={session}
+        gameId="reversi"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.board", { size: "8 × 8" })}
@@ -245,7 +246,7 @@ export function ReversiBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted"><p>{t("reversi.rules")}</p></div>
             <div className="legend">

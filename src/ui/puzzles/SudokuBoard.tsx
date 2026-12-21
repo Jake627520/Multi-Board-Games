@@ -55,7 +55,7 @@ export function SudokuBoard({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel">
         <header className="puzzle-head">
           <div>
-            {locale === "zh-Hant" && <div className="latin-name">Sudoku</div>}
+            {locale !== "en" && <div className="latin-name">Sudoku</div>}
             <h2>{t("sudoku.title")}</h2>
           </div>
           <div className="puzzle-scores">

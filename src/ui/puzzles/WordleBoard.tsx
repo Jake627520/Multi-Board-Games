@@ -91,7 +91,7 @@ export function WordleBoard({ onProgressChange }: BoardProps) {
       <div className="puzzle-panel wordle-panel">
         <header className="puzzle-head">
           <div>
-            {locale === "zh-Hant" && <div className="latin-name">Wordle</div>}
+            {locale !== "en" && <div className="latin-name">Wordle</div>}
             <h2>{t("wordle.title")}</h2>
           </div>
           <div className="puzzle-scores">

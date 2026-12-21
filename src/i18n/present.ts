@@ -24,18 +24,47 @@ const EXACT: Record<string, MessageKey> = {
   "猜中了。": "wordle.correct",
 };
 
-const XIANGQI_PIECE: Record<string, string> = {
-  帥: "General",
-  將: "General",
-  仕: "Advisor",
-  士: "Advisor",
-  相: "Elephant",
-  象: "Elephant",
-  馬: "Horse",
-  車: "Chariot",
-  炮: "Cannon",
-  兵: "Soldier",
-  卒: "Soldier",
+const XIANGQI_PIECE: Record<Locale, Record<string, string>> = {
+  "zh-Hant": {},
+  en: {
+    帥: "General",
+    將: "General",
+    仕: "Advisor",
+    士: "Advisor",
+    相: "Elephant",
+    象: "Elephant",
+    馬: "Horse",
+    車: "Chariot",
+    炮: "Cannon",
+    兵: "Soldier",
+    卒: "Soldier",
+  },
+  ja: {
+    帥: "帥",
+    將: "将",
+    仕: "仕",
+    士: "士",
+    相: "相",
+    象: "象",
+    馬: "馬",
+    車: "車",
+    炮: "砲",
+    兵: "兵",
+    卒: "卒",
+  },
+  ko: {
+    帥: "수",
+    將: "장",
+    仕: "사",
+    士: "사",
+    相: "상",
+    象: "상",
+    馬: "마",
+    車: "차",
+    炮: "포",
+    兵: "병",
+    卒: "졸",
+  },
 };
 
 const NUMERAL: Record<string, string> = {
@@ -50,58 +79,81 @@ const NUMERAL: Record<string, string> = {
   九: "9",
 };
 
-const DIRECTION: Record<string, string> = {
-  進: "advances",
-  退: "retreats",
-  平: "across to",
+const DIRECTION: Record<Exclude<Locale, "zh-Hant">, Record<string, string>> = {
+  en: { 進: "advances", 退: "retreats", 平: "across to" },
+  ja: { 進: "進む", 退: "退く", 平: "横へ" },
+  ko: { 進: "진", 退: "퇴", 平: "횡" },
 };
 
-const JUNGLE: Record<string, string> = {
-  鼠: "Rat",
-  貓: "Cat",
-  狗: "Dog",
-  狼: "Wolf",
-  豹: "Leopard",
-  虎: "Tiger",
-  獅: "Lion",
-  象: "Elephant",
+const JUNGLE: Record<Exclude<Locale, "zh-Hant">, Record<string, string>> = {
+  en: { 鼠: "Rat", 貓: "Cat", 狗: "Dog", 狼: "Wolf", 豹: "Leopard", 虎: "Tiger", 獅: "Lion", 象: "Elephant" },
+  ja: { 鼠: "鼠", 貓: "猫", 狗: "犬", 狼: "狼", 豹: "豹", 虎: "虎", 獅: "獅子", 象: "象" },
+  ko: { 鼠: "쥐", 貓: "고양이", 狗: "개", 狼: "늑대", 豹: "표범", 虎: "호랑이", 獅: "사자", 象: "코끼리" },
 };
+
+const PASS: Record<Exclude<Locale, "zh-Hant">, string> = {
+  en: "Pass",
+  ja: "パス",
+  ko: "패스",
+};
+
+const FLIP: Record<Exclude<Locale, "zh-Hant">, string> = {
+  en: "Flip",
+  ja: "めくる",
+  ko: "뒤집기",
+};
+
+const FRONT: Record<Exclude<Locale, "zh-Hant">, string> = { en: "Front", ja: "前の", ko: "앞" };
+const REAR: Record<Exclude<Locale, "zh-Hant">, string> = { en: "Rear", ja: "後ろの", ko: "뒤" };
 
 function numeral(token: string): string {
   return NUMERAL[token] ?? token;
 }
 
+function translatedLocale(locale: Locale): locale is Exclude<Locale, "zh-Hant"> {
+  return locale !== "zh-Hant";
+}
+
 /**
- * English reading of a stored move description.
+ * Localized reading of a stored move description.
  * The saved notation stays in its original form.
  */
 export function presentNotation(locale: Locale, notation: string): string {
-  if (locale !== "en") return notation;
-  if (notation === "虛手") return "Pass";
-  if (notation.startsWith("翻 ")) return `Flip ${notation.slice(2)}`;
+  if (!translatedLocale(locale)) return notation;
+  if (notation === "虛手") return PASS[locale];
+  if (notation.startsWith("翻 ")) return `${FLIP[locale]} ${notation.slice(2)}`;
   const xiangqi = notation.match(
     /^([前後])?([帥將仕士相象馬車炮兵卒])([一二三四五六七八九1-9])?([進退平])([一二三四五六七八九1-9])$/,
   );
   if (xiangqi) {
     const [, front, piece, file, direction, destination] = xiangqi;
-    const name = XIANGQI_PIECE[piece ?? ""] ?? piece;
-    const who = front === "前" ? `Front ${name?.toLowerCase()}` : front === "後" ? `Rear ${name?.toLowerCase()}` : name;
+    const name = XIANGQI_PIECE[locale][piece ?? ""] ?? piece;
+    const who =
+      front === "前"
+        ? locale === "en"
+          ? `Front ${name?.toLowerCase()}`
+          : `${FRONT[locale]}${locale === "ja" ? "" : " "}${name}`
+        : front === "後"
+          ? locale === "en"
+            ? `Rear ${name?.toLowerCase()}`
+            : `${REAR[locale]}${locale === "ja" ? "" : " "}${name}`
+          : name;
     const fileText = file ? `${numeral(file)} ` : "";
-    return `${who} ${fileText}${DIRECTION[direction ?? ""] ?? direction} ${numeral(destination ?? "")}`;
+    return `${who} ${fileText}${DIRECTION[locale][direction ?? ""] ?? direction} ${numeral(destination ?? "")}`;
   }
   const jungle = notation.match(/^([鼠貓狗狼豹虎獅象]) (.+)$/);
-  if (jungle) return `${JUNGLE[jungle[1] ?? ""] ?? jungle[1]} ${jungle[2]}`;
+  if (jungle) return `${JUNGLE[locale][jungle[1] ?? ""] ?? jungle[1]} ${jungle[2]}`;
   return notation;
 }
 
 /**
- * English reading of a message the engines still store in Traditional Chinese.
+ * Localized reading of a message the engines still store in Traditional Chinese.
  */
 export function presentPhrase(locale: Locale, text: string): string {
-  if (locale !== "en" || text === "") return text;
+  if (!translatedLocale(locale) || text === "") return text;
   const key = EXACT[text];
   if (key) return translate(locale, key);
-  if (text === "虛手") return "Pass";
+  if (text === "虛手") return PASS[locale];
   const done = text.match(/^完成，(\d+) 步。$/);
   if (done) return translate(locale, "memory.done", { moves: done[1] ?? "" });
   const tied = text.match(/^平手，(\d+) : (\d+)。$/);
@@ -109,7 +161,7 @@ export function presentPhrase(locale: Locale, text: string): string {
   const won = text.match(/^(甲|乙)勝，(\d+) : (\d+)。$/);
   if (won) {
     return translate(locale, "memory.won", {
-      player: won[1] === "甲" ? "A" : "B",
+      player: won[1] === "甲" ? translate(locale, "memory.playerA") : translate(locale, "memory.playerB"),
       left: won[2] ?? "",
       right: won[3] ?? "",
     });

@@ -217,6 +217,7 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
 
       <BoardSidePanel
         session={session}
+        gameId="xiangqi"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.board", { size: "9 × 10" })}
@@ -230,7 +231,7 @@ export function XiangqiBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted">
               <p>{t("xiangqi.rules")}</p>

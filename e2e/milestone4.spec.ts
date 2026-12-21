@@ -6,12 +6,12 @@ test.describe("milestone 4 hub", () => {
   test("switches the shell to English and opens a tutorial", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "多棋類遊戲平台" })).toBeVisible();
-    await page.getByTestId("language-switch").click();
+    await page.getByTestId("language-switch").selectOption("en");
     await expect(page.getByRole("heading", { name: "Multi Board Games" })).toBeVisible();
     await page.getByTestId("tutorial-chess").click();
     await expect(page.getByTestId("tutorial-dialog")).toContainText("Chess");
     await page.getByTestId("tutorial-close").click();
-    await page.getByTestId("language-switch").click();
+    await page.getByTestId("language-switch").selectOption("zh-Hant");
   });
 
   test("starts a dated daily puzzle", async ({ page }) => {

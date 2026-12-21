@@ -226,6 +226,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
 
       <BoardSidePanel
         session={session}
+        gameId="gomoku"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.board", { size: "15 × 15" })}
@@ -265,7 +266,7 @@ export function GomokuBoard({ onProgressChange, initialMode }: BoardProps) {
           </div>
         }
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted">
               <p>{activeRuleMode === "freestyle" ? t("gomoku.rulesFree") : t("gomoku.rulesForbidden")}</p>

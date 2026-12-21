@@ -19,6 +19,14 @@
   --font-serif:"Noto Serif TC",serif;
   --font-seal:"Ma Shan Zheng","Noto Serif TC",serif;
 }
+html[lang="ja"] {
+  --font-ui:"Noto Sans JP","Noto Sans TC",system-ui,sans-serif;
+  --font-serif:"Noto Serif JP","Noto Serif TC",serif;
+}
+html[lang="ko"] {
+  --font-ui:"Noto Sans KR","Noto Sans TC",system-ui,sans-serif;
+  --font-serif:"Noto Serif KR","Noto Serif TC",serif;
+}
 
 * { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-ui); background: var(--paper); color: var(--ink);
@@ -999,6 +1007,10 @@ h1 { margin: 4px 0 0; font-family: var(--font-serif); font-weight: 900; font-siz
 .home-link {
   border: 1px solid var(--line); background: var(--card); color: var(--ink);
   padding: 10px 14px; border-radius: 3px; cursor: pointer; font-weight: 600;
+}
+.language-switch select {
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 3px;
+  background: var(--card); color: var(--ink); cursor: pointer; font-weight: 600;
 }
 .home-link:hover { background: var(--card-2); }
 
