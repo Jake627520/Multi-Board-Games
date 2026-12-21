@@ -110,7 +110,7 @@ export function SnakeBoard({ onProgressChange, initialMode }: BoardProps) {
     <ArcadeShell
       gameId="snake"
       latin={locale === "en" ? "" : "Snake"}
-      title={locale === "en" ? "Snake" : "貪食蛇"}
+      title={t("snake.title")}
       status={status}
       scoreLabel={scoreLabel}
       stats={t("arcade.played", { plays: stats.plays, best })}

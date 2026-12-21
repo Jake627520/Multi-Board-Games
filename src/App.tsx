@@ -13,7 +13,7 @@ import type { GameId } from "./core/game/types";
 import type { GameMode } from "./ui/components/GameModeSelector";
 import { loadPlayableGame } from "./ui/load-playable-game";
 import { SoundControls } from "./ui/sound/SoundControls";
-import { I18nProvider, useI18n } from "./i18n";
+import { gameName, I18nProvider, LOCALE_NATIVE_NAME, LOCALES, useI18n, type Locale } from "./i18n";
 import { TutorialDialog } from "./ui/components/TutorialDialog";
 import { armDaily, clearDaily } from "./core/daily/challenge";
 
@@ -142,8 +142,8 @@ function AppShell({ pluginRegistry }: AppProps) {
   }, [confirmLeave, t]);
 
   const manifest = gameId === null ? undefined : registry.getManifest(gameId);
-  const gameName =
-    gameId === null ? "" : locale === "en" ? (manifest?.latinName ?? manifest?.name ?? gameId) : (manifest?.name ?? gameId);
+  const currentGameName =
+    gameId === null ? "" : gameName(gameId, locale, manifest ?? undefined);
   const ReadyBoard = phase.status === "ready" ? phase.Board : null;
 
   return (
@@ -154,14 +154,21 @@ function AppShell({ pluginRegistry }: AppProps) {
           <h1>{t("app.title")}</h1>
         </div>
         <div className="topbar-nav">
-          <button
-            type="button"
-            className="home-link"
-            data-testid="language-switch"
-            onClick={() => setLocale(locale === "en" ? "zh-Hant" : "en")}
-          >
-            {t("app.language")}
-          </button>
+          <label className="language-switch">
+            <span className="visually-hidden">{t("app.language")}</span>
+            <select
+              data-testid="language-switch"
+              value={locale}
+              aria-label={t("app.language")}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+            >
+              {LOCALES.map((id) => (
+                <option key={id} value={id}>
+                  {LOCALE_NATIVE_NAME[id]}
+                </option>
+              ))}
+            </select>
+          </label>
           <SoundControls />
           {gameId !== null && (
             <>
@@ -210,7 +217,7 @@ function AppShell({ pluginRegistry }: AppProps) {
         </GameErrorBoundary>
       ) : phase.status === "failed" ? (
         <section className="placeholder" role="alert" data-testid="plugin-load-error">
-          <h2>{t("load.failed", { name: gameName })}</h2>
+          <h2>{t("load.failed", { name: currentGameName })}</h2>
           <p>{t("load.body")}</p>
           <p data-testid="plugin-load-error-message">{phase.message}</p>
           <div className="actions">
@@ -224,8 +231,8 @@ function AppShell({ pluginRegistry }: AppProps) {
         </section>
       ) : (
         <section className="placeholder" data-testid="plugin-loading" aria-busy="true">
-          <h2>{locale === "en" ? `Loading ${gameName}` : `正在載入${gameName}`}</h2>
-          <p>{locale === "en" ? "The board will appear when it is ready." : "棋盤準備好就會出現。"}</p>
+          <h2>{t("load.loading", { name: currentGameName })}</h2>
+          <p>{t("load.ready")}</p>
         </section>
       )}
       {tutorialId && <TutorialDialog gameId={tutorialId} onClose={() => setTutorialId(null)} />}

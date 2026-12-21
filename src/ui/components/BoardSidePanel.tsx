@@ -8,7 +8,8 @@ import { SaveManagerPanel } from "./SaveManagerPanel";
 import type { ReplaySpeed } from "../hooks/useGameSession";
 import type { MoveRecord, Player } from "../../core/game/types";
 import type { SaveMeta } from "../../core/persistence/local-storage";
-import { useI18n } from "../../i18n";
+import { gameName, showsLatinSubtitle, useI18n } from "../../i18n";
+import type { GameId } from "../../core/game/types";
 
 /**
  * BoardSidePanel 需要用到的 useGameSession 回傳值子集合（結構型別）。
@@ -44,6 +45,7 @@ export interface BoardSidePanelProps {
   readonly session: BoardSidePanelSession;
 
   /** 標題區 */
+  readonly gameId?: GameId;
   readonly latinName?: string;
   readonly name: string;
   readonly badge: ReactNode;
@@ -78,6 +80,7 @@ export interface BoardSidePanelProps {
  */
 export function BoardSidePanel({
   session,
+  gameId,
   latinName,
   name,
   badge,
@@ -95,7 +98,8 @@ export function BoardSidePanel({
   beforeHistory,
   children,
 }: BoardSidePanelProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const title = gameId ? gameName(gameId, locale, { name, latinName }) : locale === "en" && latinName ? latinName : name;
   const {
     history,
     isReplayMode,
@@ -120,10 +124,10 @@ export function BoardSidePanel({
 
   return (
     <aside className="side-panel">
-      {locale !== "en" && latinName && (
+      {showsLatinSubtitle(locale) && latinName && (
         <span className="latin-name">{latinName}</span>
       )}
-      <h2>{locale === "en" && latinName ? latinName : name}</h2>
+      <h2>{title}</h2>
       <p className="engine-badge">{badge}</p>
 
       {isReplayMode ? (
@@ -148,7 +152,7 @@ export function BoardSidePanel({
               disabled={history.length === 0}
               data-testid="enter-replay-btn"
             >
-              🎬 {locale === "en" ? "Replay this game" : "復盤回放本局"}
+              {t("replay.open")}
             </button>
           </div>
 

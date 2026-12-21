@@ -181,6 +181,7 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
 
       <BoardSidePanel
         session={session}
+        gameId="connect4"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.board", { size: "7 × 6" })}
@@ -194,7 +195,7 @@ export function ConnectFourBoard({ onProgressChange, initialMode }: BoardProps) 
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted"><p>{t("c4.rules")}</p></div>
             <div className="legend">

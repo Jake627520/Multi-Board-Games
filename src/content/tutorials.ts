@@ -6,124 +6,212 @@ export interface Tutorial {
   readonly steps: Record<Locale, readonly string[]>;
 }
 
-function both(zhTitle: string, enTitle: string, zhSteps: readonly string[], enSteps: readonly string[]): Tutorial {
-  return { title: { "zh-Hant": zhTitle, en: enTitle }, steps: { "zh-Hant": zhSteps, en: enSteps } };
+function all(
+  zhTitle: string,
+  enTitle: string,
+  jaTitle: string,
+  koTitle: string,
+  zhSteps: readonly string[],
+  enSteps: readonly string[],
+  jaSteps: readonly string[],
+  koSteps: readonly string[],
+): Tutorial {
+  return {
+    title: { "zh-Hant": zhTitle, en: enTitle, ja: jaTitle, ko: koTitle },
+    steps: { "zh-Hant": zhSteps, en: enSteps, ja: jaSteps, ko: koSteps },
+  };
 }
 
 export const TUTORIALS: Record<GameId, Tutorial> = {
-  xiangqi: both(
+  xiangqi: all(
     "中國象棋",
     "Xiangqi",
+    "シャンチー",
+    "샹치",
     ["紅先。將、士、象、馬、車、炮、兵各依傳統走法。", "不能送將。將帥不可照面。", "困斃也算輸。長將判負，三次重複可和。"],
     ["Red moves first. Each piece follows traditional Xiangqi movement.", "You cannot leave your general in check, and the generals cannot face each other.", "Stalemate loses. Perpetual check loses. Threefold repetition can draw."],
+    ["赤が先手です。駒はそれぞれ伝統的なシャンチーの動きに従います。", "自分の帥・将を王手のままにしてはいけません。二つの帥・将は向かい合えません。", "合法手がなければ負けです。連続王手は負け、同じ局面が三回続けば引き分けになり得ます。"],
+    ["빨강이 먼저 둡니다. 각 말은 전통 샹치 행마를 따릅니다.", "자기 장수를 장군인 채로 두면 안 되고, 두 장수는 마주 볼 수 없습니다.", "둘 수가 없으면 집니다. 연속 장군은 지고, 같은 국면이 세 번이면 비길 수 있습니다."],
   ),
-  gomoku: both(
+  gomoku: all(
     "五子棋",
     "Gomoku",
+    "五目並べ",
+    "오목",
     ["黑先，在交點落下。先連成五子者勝。", "自由規則沒有禁手。禁手規則只限制黑方的三三、四四與長連，成五仍然算贏。"],
     ["Black plays first on an intersection. Five in a row wins.", "Freestyle has no forbidden moves. The forbidden-move rules limit only Black's double-three, double-four, and overlines."],
+    ["黒番から、交点に打ちます。五つ並べた方が勝ちです。", "自由ルールに禁じ手はありません。禁じ手ルールは黒の三三、四四、長連だけを制限し、五つそろえば勝ちです。"],
+    ["흑이 먼저 교차점에 둡니다. 다섯을 이으면 이깁니다.", "자유 규칙에는 금수가 없습니다. 금수 규칙은 흑의 쌍삼, 쌍사, 장목만 막고, 다섯을 이으면 그대로 이깁니다."],
   ),
-  banqi: both(
+  banqi: all(
     "暗棋",
     "Banqi",
+    "バンチー",
+    "반기",
     ["棋子先蓋著。翻開的第一子決定你的顏色。", "階級大的吃小的，兵可以吃將，炮要隔一子跳吃。", "你和電腦都看不到尚未翻開的棋是什麼。"],
     ["Pieces start face down. The first flip sets your color.", "Higher ranks capture lower ones, a soldier can capture the general, and cannons jump one screen.", "You and the computer cannot see unflipped pieces."],
+    ["駒は最初すべて裏向きです。最初にめくった駒の色が自分の色です。", "位の高い駒は低い駒を取れ、兵は将を取れ、砲は駒を一つ飛び越えて取ります。", "あなたもコンピュータも、まだめくっていない駒の正体は見えません。"],
+    ["말은 처음에 모두 뒤집혀 있습니다. 처음 뒤집은 말의 색이 내 편입니다.", "높은 계급이 낮은 계급을 잡고, 졸은 장수를 잡으며, 포는 말 하나를 뛰어넘어 잡습니다.", "나와 컴퓨터 모두 아직 뒤집지 않은 말의 정체는 보지 못합니다."],
   ),
-  reversi: both(
+  reversi: all(
     "黑白棋",
     "Reversi",
+    "リバーシ",
+    "리버시",
     ["黑先。落子必須夾住並翻轉對方至少一枚棋。", "沒有合法落子就虛手。雙方都不能下時，棋子多的贏。"],
     ["Black plays first. A move must flank and flip at least one opponent disc.", "Pass when you have no move. When neither side can move, the higher disc count wins."],
+    ["黒番から。相手の石を少なくとも一枚挟んで返さなければなりません。", "打てなければパスです。双方とも打てなくなったら、石が多い方が勝ちです。"],
+    ["흑이 먼저 둡니다. 상대 돌을 적어도 하나 끼워 뒤집어야 합니다.", "둘 곳이 없으면 패스합니다. 양쪽 모두 둘 수 없으면 돌이 많은 쪽이 이깁니다."],
   ),
-  connect4: both(
+  connect4: all(
     "四子棋",
     "Connect Four",
+    "コネクトフォー",
+    "커넥트 포",
     ["紅先。點一欄，棋子落到該欄最低的空位。", "橫、直、斜先連四子者勝。滿盤沒有四連就是和局。"],
     ["Red drops first. A piece falls to the lowest empty cell of that column.", "Four in a row wins. A full board with no four is a draw."],
+    ["赤が先に落とします。駒はその列のいちばん下の空きに落ちます。", "四つ並べた方が勝ちです。盤が埋まって四つがなければ引き分けです。"],
+    ["빨강이 먼저 떨어뜨립니다. 말은 그 줄의 가장 아래 빈칸으로 떨어집니다.", "넷을 이으면 이깁니다. 판이 가득 차고 넷이 없으면 비깁니다."],
   ),
-  "chinese-checkers": both(
+  "chinese-checkers": all(
     "跳棋",
     "Chinese Checkers",
+    "ダイヤモンドゲーム",
+    "다이아몬드 게임",
     ["紅在下方，先行。走到鄰洞，或連跳過相鄰的棋。", "跳可以轉彎。先把自己的十子都送進對面目標區者勝。"],
     ["Red starts at the bottom. Step to a neighbor, or jump in a chain.", "Jumps may turn. The first to move all ten pieces into the opposite corner wins."],
+    ["赤は下から先手です。隣の穴へ進むか、隣の駒を連続で飛び越えます。", "ジャンプは曲がれます。自分の十個を先に向かいの目標へ入れた方が勝ちです。"],
+    ["빨강이 아래에서 먼저 둡니다. 옆 칸으로 가거나 이웃 말을 연속으로 뛰어넘습니다.", "뛰기는 방향을 바꿀 수 있습니다. 자기 말 열 개를 먼저 맞은편 목표에 넣으면 이깁니다."],
   ),
-  jungle: both(
+  jungle: all(
     "鬥獸棋",
     "Jungle",
+    "闘獣棋",
+    "동물장기",
     ["黑先。八獸階級固定，鼠在陸上能吃象。", "獅虎可沿直線跳過河。走進對方獸穴就贏。無步可走的一方輸。"],
     ["Black moves first. Ranks are fixed, and the rat captures the elephant on land.", "Lions and tigers jump the river in a straight line. Entering the opponent's den wins."],
+    ["黒番から。八種の獣の位は決まっていて、陸上の鼠は象を取れます。", "獅子と虎は川を直線に跳び越せます。相手の巣に入れば勝ちです。合法手がなければ負けです。"],
+    ["검정이 먼저 둡니다. 여덟 짐승의 계급은 정해져 있고, 땅 위의 쥐는 코끼리를 잡습니다.", "사자와 호랑이는 강을 곧게 뛰어넘습니다. 상대 굴에 들어가면 이깁니다. 둘 수가 없으면 집니다."],
   ),
-  chess: both(
+  chess: all(
     "國際象棋",
     "Chess",
+    "チェス",
+    "체스",
     ["白先。王、后、車、象、馬、兵依標準走法。", "可以王車易位、吃過路兵、升變。被將軍必須應對。", "將死輸，逼和、三次重複、五十步、子力不足都是和局。和局由棋盤直接宣布。"],
     ["White moves first, with standard piece movement.", "Castling, en passant, and promotion are included. Check must be answered.", "Checkmate loses. Stalemate, threefold repetition, the fifty-move rule, and insufficient material draw, and the board declares them."],
+    ["白番から。キング、クイーン、ルーク、ビショップ、ナイト、ポーンは標準の動きです。", "キャスリング、アンパッサン、プロモーションがあります。王手には必ず応じます。", "チェックメイトは負けです。ステイルメイト、同一局面三回、50手、駒不足は引き分けで、盤がそのまま告げます。"],
+    ["백이 먼저 둡니다. 킹, 퀸, 룩, 비숍, 나이트, 폰은 표준 행마를 따릅니다.", "캐슬링, 앙파상, 승급이 있습니다. 체크에는 반드시 응수해야 합니다.", "체크메이트는 집니다. 스테일메이트, 동형반복, 50수, 기물 부족은 무승부이며 판이 바로 알립니다."],
   ),
-  go: both(
+  go: all(
     "圍棋（9 路）",
     "Go (9×9)",
+    "囲碁（九路）",
+    "바둑 (9줄)",
     ["黑先。棋子下在交叉點，沒有氣的一塊棋會被提掉。不能自殺。", "位置超劫：不能下回先前出現過的棋子配置，所以簡單劫也不能立刻提回。", "雙方連續棄權後，用中國規則數面積。白貼 7.5 目。死子要自己提掉，棋盤不會代判。"],
     ["Black plays first. A group with no liberties is captured. Suicide is illegal.", "Positional superko forbids any earlier stone arrangement, including an immediate ko recapture.", "After two passes, Chinese area scoring applies. White receives 7.5 komi. Capture dead stones yourself."],
+    ["黒番から。石は交点に打ち、呼吸点のない一団は取り上げられます。自殺手は打てません。", "局面の超コウにより、以前に出た石の配置には戻せません。単純なコウもすぐには取り返せません。", "双方が続けてパスしたら、中国ルールの面積で数えます。白に7.5目のコミがあります。死に石は自分で取り上げてください。盤は代わりに判定しません。"],
+    ["흑이 먼저 둡니다. 돌은 교차점에 놓이며, 활로가 없는 무리는 따냅니다. 자살수는 둘 수 없습니다.", "위치 슈퍼코 때문에 이전에 나온 돌 배치로는 되돌릴 수 없고, 단순 패도 바로 되따낼 수 없습니다.", "양쪽이 연속 패스하면 중국식 집으로 셉니다. 백에게 7.5집이 있습니다. 죽은 돌은 직접 따내야 하며, 판이 대신 판정하지 않습니다."],
   ),
-  junqi: both(
+  junqi: all(
     "軍棋（陸戰棋）",
     "Junqi (Luzhanqi)",
+    "陸軍棋",
+    "육군기",
     ["兩人各 25 子，先在己方佈陣。軍旗必須放進大本營，地雷只放後兩排，炸彈不放前線，行營留空。", "暗子只有主人知道。走到對方棋上才交戰：階級高的留下，相同或炸彈則同盡，只有工兵能挖地雷。", "行營裡的棋不能被吃。鐵路可直走；工兵能在鐵路轉彎。奪下軍旗者勝。本機存檔仍含雙方佈陣，畫面上的投影與電腦都不含對方暗子。"],
     ["Each side places 25 pieces. The flag must sit in a headquarters, mines only in the back two rows, bombs off the front line, and camps start empty.", "Only the owner knows a hidden piece. Battle resolves on contact: higher rank stays, equals and bombs both die, and only an engineer defuses a mine.", "Pieces in camps cannot be captured. Railway pieces move straight; engineers may turn. Capturing the flag wins. A local save still holds both setups; the on-screen view and the computer do not."],
+    ["双方25枚を、まず自分の陣に配置します。軍旗は大本営、地雷は後ろ二列だけ、爆弾は前線に置かず、行営は空けます。", "伏せ駒は持ち主だけが知っています。相手の駒に乗ると戦闘になり、位の高い方が残り、同じ位や爆弾は相打ち、地雷を処理できるのは工兵だけです。", "行営の駒は取れません。鉄道は直進でき、工兵は曲がれます。軍旗を奪えば勝ちです。端末のセーブには双方の配置が残りますが、画面の表示とコンピュータには相手の伏せ駒は含まれません。"],
+    ["양쪽이 말 25개씩을 먼저 자기 진영에 배치합니다. 군기는 대본영에, 지뢰는 뒤 두 줄에만, 폭탄은 전선에 두지 않으며, 행영은 비워 둡니다.", "숨긴 말은 주인만 압니다. 상대 말 위로 가면 전투가 나며, 계급이 높은 쪽이 남고, 같은 계급이나 폭탄은 함께 사라지며, 지뢰는 공병만 제거합니다.", "행영의 말은 잡히지 않습니다. 철도는 곧게 가고, 공병은 꺾을 수 있습니다. 군기를 빼앗으면 이깁니다. 기기 저장에는 양쪽 배치가 남지만, 화면과 컴퓨터에는 상대의 숨긴 말이 없습니다."],
   ),
-  "2048": both(
+  "2048": all(
+    "2048",
+    "2048",
     "2048",
     "2048",
     ["滑動整盤。相同數字相撞會合成下一個 2 的次方。", "合出 2048 即過關，之後仍可繼續。盤面塞滿且無法移動就結束。", "今日挑戰用當天的日期當隨機種子，同一天開出的新局相同。"],
     ["Slide the board. Equal tiles merge into the next power of two.", "Reaching 2048 wins, and you may keep going. A full board with no move ends the game.", "The daily challenge uses the date as its random seed, so a new game is the same all day."],
+    ["盤全体を滑らせます。同じ数字がぶつかると、次の2の累乗になります。", "2048ができればクリアで、そのあとも続けられます。埋まって動かせなくなると終わりです。", "今日の挑戦はその日の日付を乱数の種にするので、同じ日の新しい局は同じ配置です。"],
+    ["판 전체를 밉니다. 같은 숫자가 부딪히면 다음 2의 거듭제곱이 됩니다.", "2048을 만들면 통과이고, 그 뒤에도 계속할 수 있습니다. 판이 가득 차고 움직일 수 없으면 끝납니다.", "오늘의 도전은 그날 날짜를 난수 씨앗으로 쓰므로, 같은 날의 새 판은 같습니다."],
   ),
-  minesweeper: both(
+  minesweeper: all(
     "踩地雷",
     "Minesweeper",
+    "マインスイーパー",
+    "지뢰찾기",
     ["點開空格。數字表示周圍的地雷數。", "右鍵或長按插旗。第一次點開不會是地雷。", "今日挑戰固定當天的地雷配置。"],
     ["Open a cell. A number counts neighboring mines.", "Right-click or long-press to flag. The first open is never a mine.", "The daily challenge uses a fixed mine layout for the date."],
+    ["マスを開きます。数字は周りの地雷の数です。", "右クリックまたは長押しで旗を立てます。最初に開くマスは地雷ではありません。", "今日の挑戦は、その日の地雷配置が決まっています。"],
+    ["칸을 엽니다. 숫자는 주변 지뢰 수입니다.", "오른쪽 클릭이나 길게 눌러 깃발을 꽂습니다. 처음 여는 칸은 지뢰가 아닙니다.", "오늘의 도전은 그날의 지뢰 배치가 고정입니다."],
   ),
-  sudoku: both(
+  sudoku: all(
     "數獨",
     "Sudoku",
+    "数独",
+    "스도쿠",
     ["每一列、每一行、每一個九宮格都要有 1 到 9，且不重複。", "提示格不能改。填滿且沒有衝突即完成。", "今日挑戰是當天固定的一題。"],
     ["Each row, column, and box contains the digits 1 through 9 once.", "Given clues stay fixed. The puzzle is complete when it is full and valid.", "The daily challenge is a stable puzzle for the date."],
+    ["各行、各列、各ブロックに1から9が一度ずつ入ります。", "最初からある数字は変えられません。埋まって矛盾がなければ完成です。", "今日の挑戦は、その日の問題が決まっています。"],
+    ["각 가로줄, 세로줄, 칸에 1부터 9가 한 번씩 들어갑니다.", "처음부터 있는 숫자는 바꿀 수 없습니다. 가득 차고 충돌이 없으면 완성입니다.", "오늘의 도전은 그날의 문제가 고정입니다."],
   ),
-  memory: both(
+  memory: all(
     "翻牌配對",
     "Memory Match",
+    "神経衰弱",
+    "카드 짝 맞추기",
     ["翻開兩張。相同就留下，不同就蓋回。", "可以單人計時，或兩人輪流。", "今日挑戰用當天的牌序。"],
     ["Flip two cards. Matches stay up. The others turn down.", "Play solo on a clock, or take turns with another player.", "The daily challenge shuffles the cards from the date."],
+    ["二枚めくります。同じなら残し、違えば戻します。", "一人で時間を計るか、二人で交互にめくれます。", "今日の挑戦は、その日の札の並びです。"],
+    ["두 장을 뒤집습니다. 같으면 남기고, 다르면 다시 덮습니다.", "혼자 시간을 재거나, 둘이 번갈아 할 수 있습니다.", "오늘의 도전은 그날의 카드 순서입니다."],
   ),
-  wordle: both(
+  wordle: all(
     "猜字",
     "Wordle",
+    "ワードル",
+    "워들",
     ["猜一個五字母英文單字，最多六次。", "綠色是位置正確，黃色是字裡有但位置不對。先標綠色，再從左到右標黃色。", "每天的謎底由日期決定。練習局不影響每日連勝。"],
     ["Guess a five-letter word in six tries.", "Green is the right letter in the right place. Yellow is a letter that is in the word elsewhere. Greens are marked before yellows.", "The daily answer comes from the date. Practice does not change the daily streak."],
+    ["五文字の英単語を、六回までで当てます。", "緑は位置も文字も正しく、黄はその文字が別の位置にある印です。先に緑を付け、それから左から黄を付けます。", "毎日の答えは日付で決まります。練習は毎日の連続記録に影響しません。"],
+    ["다섯 글자 영어 단어를 여섯 번 안에 맞힙니다.", "초록은 글자와 자리가 맞고, 노랑은 단어에 있지만 자리가 다른 글자입니다. 초록을 먼저 표시한 뒤 왼쪽부터 노랑을 표시합니다.", "매일의 답은 날짜로 정해집니다. 연습은 매일 연속 기록에 영향을 주지 않습니다."],
   ),
-  tetris: both(
+  tetris: all(
     "俄羅斯方塊",
     "Tetris",
+    "テトリス",
+    "테트리스",
     ["左右移動、旋轉，讓方塊落滿一列。", "滿列會消除。方塊堆到頂就結束。可以暫存一個方塊。"],
     ["Move and rotate falling pieces to complete lines.", "A full line clears. Stacking to the top ends the game. You can hold one piece."],
+    ["落ちてくるブロックを左右に動かし、回転させて列を埋めます。", "そろった列は消えます。天井まで積むと終わりです。ブロックを一つホールドできます。"],
+    ["떨어지는 블록을 좌우로 옮기고 회전해 줄을 채웁니다.", "가득 찬 줄은 지워집니다. 꼭대기까지 쌓이면 끝납니다. 블록 하나를 홀드할 수 있습니다."],
   ),
-  snake: both(
+  snake: all(
     "貪食蛇",
     "Snake",
+    "ヘビゲーム",
+    "스네이크",
     ["控制蛇吃到食物。吃到會變長。", "撞到牆或自己的身體就結束。"],
     ["Steer the snake into the food. It grows when it eats.", "Hitting a wall or your own body ends the game."],
+    ["ヘビを操作して餌を食べます。食べると長くなります。", "壁か自分の体に当たると終わりです。"],
+    ["뱀을 움직여 먹이를 먹습니다. 먹으면 길어집니다.", "벽이나 자기 몸에 부딪히면 끝납니다."],
   ),
-  breakout: both(
+  breakout: all(
     "打磚塊",
     "Breakout",
+    "ブロック崩し",
+    "벽돌깨기",
     ["移動底板把球彈回去。", "球打掉磚塊。球掉下去就失去一條命。"],
     ["Move the paddle to keep the ball in play.", "The ball clears bricks. A missed ball costs a life."],
+    ["パドルを動かして球を返します。", "球がブロックを割ります。球を落とすと残機が一つ減ります。"],
+    ["패들을 움직여 공을 받아칩니다.", "공이 벽돌을 깹니다. 공을 놓치면 목숨이 하나 줄어듭니다."],
   ),
-  pong: both(
+  pong: all(
     "乒乓球",
     "Pong",
+    "ポン",
+    "퐁",
     ["左方用鍵盤或觸控移動。把球打過對方。", "可以兩人對打，或跟電腦打。"],
     ["Move the left paddle and send the ball past the other side.", "Play with another person, or against the computer."],
+    ["左のパドルをキーボードかタッチで動かします。球を相手の後ろへ送ります。", "二人で対戦するか、コンピュータと対戦できます。"],
+    ["왼쪽 패들을 키보드나 터치로 움직입니다. 공을 상대 뒤로 보냅니다.", "둘이 하거나 컴퓨터와 할 수 있습니다."],
   ),
 };
 

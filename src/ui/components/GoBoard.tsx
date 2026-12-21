@@ -73,7 +73,7 @@ export function GoBoard({ onProgressChange, initialMode }: BoardProps) {
             {t("go.score", { black: viewState.score.black, white: viewState.score.white, komi: viewState.score.komi })}
           </p>
         )}
-        <div className="go-board" data-testid="go-board" role="grid" aria-label="9x9 go">
+        <div className="go-board" data-testid="go-board" role="grid" aria-label={t("go.boardAria")}>
           {viewState.board.map((row, r) =>
             row.map((cell, c) => {
               const playable = legalMoves.some((candidate) => candidate.type === "play" && candidate.row === r && candidate.col === c);
@@ -100,6 +100,7 @@ export function GoBoard({ onProgressChange, initialMode }: BoardProps) {
       </div>
       <BoardSidePanel
         session={session}
+        gameId="go"
         latinName={engine.latinName}
         name={engine.name}
         badge="9 × 9"

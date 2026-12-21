@@ -1,6 +1,6 @@
 import type { GameId } from "../../core/game/types";
 import type { GameListing } from "../../core/plugin/manifest";
-import { useI18n } from "../../i18n";
+import { gameName, useI18n } from "../../i18n";
 
 interface GameSwitcherProps {
   readonly currentGameId: GameId;
@@ -28,7 +28,7 @@ export function GameSwitcher({
       >
         {availableGames.map((game) => (
           <option key={game.id} value={game.id}>
-            {locale === "en" ? (game.latinName ?? game.name) : game.name}
+            {gameName(game.id, locale, game)}
           </option>
         ))}
       </select>

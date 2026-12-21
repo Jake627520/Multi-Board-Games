@@ -208,7 +208,7 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
                   className={`jungle-cell${terrain ? ` ${terrain}` : ""}${legal ? " legal" : ""}${isSelected ? " selected" : ""}${isLastMove ? " last-move" : ""}`}
                   onClick={() => handleSquareClick(r, c)}
                   disabled={!own && !legal}
-                  aria-label={`${r}-${c}${animal ? ` ${animal.player} ${locale === "en" ? t(ANIMAL_KEY[animal.animal]) : ANIMAL_LABEL[animal.animal]}` : legal ? ` ${t("cell.step")}` : terrainName(r, c)}`}
+                  aria-label={`${r}-${c}${animal ? ` ${animal.player} ${locale === "zh-Hant" ? ANIMAL_LABEL[animal.animal] : t(ANIMAL_KEY[animal.animal])}` : legal ? ` ${t("cell.step")}` : terrainName(r, c)}`}
                 >
                   {animal && (
                     <span className={`piece ${animal.player}`} data-rank={ANIMAL_LABEL[animal.animal]} data-piece-glyph="">
@@ -235,6 +235,7 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
 
       <BoardSidePanel
         session={session}
+        gameId="jungle"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.board", { size: "7 × 9" })}
@@ -248,7 +249,7 @@ export function JungleBoard({ onProgressChange, initialMode }: BoardProps) {
         formatPlayer={formatPlayer}
         disabled={isAiThinking}
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <>
             <div className="muted"><p>{t("jungle.rules")}</p></div>
             <div className="legend">

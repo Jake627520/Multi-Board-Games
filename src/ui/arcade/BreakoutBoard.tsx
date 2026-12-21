@@ -90,7 +90,7 @@ export function BreakoutBoard({ onProgressChange }: BoardProps) {
     <ArcadeShell
       gameId="breakout"
       latin={locale === "en" ? "" : "Breakout"}
-      title={locale === "en" ? "Breakout" : "打磚塊"}
+      title={t("breakout.title")}
       status={status}
       scoreLabel={t("breakout.score", { score: state.score, lives: state.lives })}
       stats={t("breakout.stats", { plays: stats.plays, wins: stats.wins, best })}

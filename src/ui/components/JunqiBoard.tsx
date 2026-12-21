@@ -16,19 +16,19 @@ import { BoardSidePanel } from "./BoardSidePanel";
 import type { GameMode } from "./GameModeSelector";
 import { StatusBar } from "./StatusBar";
 
-const RANK_TEXT: Record<JunqiRank, { "zh-Hant": string; en: string }> = {
-  commander: { "zh-Hant": "司令", en: "Cmdr" },
-  general: { "zh-Hant": "軍長", en: "Gen" },
-  "major-general": { "zh-Hant": "師長", en: "MajG" },
-  brigadier: { "zh-Hant": "旅長", en: "Brig" },
-  colonel: { "zh-Hant": "團長", en: "Col" },
-  major: { "zh-Hant": "營長", en: "Maj" },
-  captain: { "zh-Hant": "連長", en: "Capt" },
-  lieutenant: { "zh-Hant": "排長", en: "Lt" },
-  engineer: { "zh-Hant": "工兵", en: "Eng" },
-  bomb: { "zh-Hant": "炸彈", en: "Bomb" },
-  mine: { "zh-Hant": "地雷", en: "Mine" },
-  flag: { "zh-Hant": "軍旗", en: "Flag" },
+const RANK_TEXT: Record<JunqiRank, { "zh-Hant": string; en: string; ja: string; ko: string }> = {
+  commander: { "zh-Hant": "司令", en: "Cmdr", ja: "司令", ko: "사령" },
+  general: { "zh-Hant": "軍長", en: "Gen", ja: "軍長", ko: "군장" },
+  "major-general": { "zh-Hant": "師長", en: "MajG", ja: "師長", ko: "사장" },
+  brigadier: { "zh-Hant": "旅長", en: "Brig", ja: "旅長", ko: "여장" },
+  colonel: { "zh-Hant": "團長", en: "Col", ja: "団長", ko: "단장" },
+  major: { "zh-Hant": "營長", en: "Maj", ja: "営長", ko: "영장" },
+  captain: { "zh-Hant": "連長", en: "Capt", ja: "連長", ko: "연장" },
+  lieutenant: { "zh-Hant": "排長", en: "Lt", ja: "排長", ko: "배장" },
+  engineer: { "zh-Hant": "工兵", en: "Eng", ja: "工兵", ko: "공병" },
+  bomb: { "zh-Hant": "炸彈", en: "Bomb", ja: "爆弾", ko: "폭탄" },
+  mine: { "zh-Hant": "地雷", en: "Mine", ja: "地雷", ko: "지뢰" },
+  flag: { "zh-Hant": "軍旗", en: "Flag", ja: "軍旗", ko: "군기" },
 };
 
 export function JunqiBoard({ onProgressChange, initialMode }: BoardProps) {
@@ -136,7 +136,7 @@ export function JunqiBoard({ onProgressChange, initialMode }: BoardProps) {
             </button>
           </div>
         ) : (
-          <div className="junqi-board" data-testid="junqi-board" role="grid" aria-label="junqi">
+          <div className="junqi-board" data-testid="junqi-board" role="grid" aria-label={t("junqi.boardAria")}>
             {viewState.board.map((row, r) =>
               row.map((cell, c) => (
                 <button
@@ -144,7 +144,7 @@ export function JunqiBoard({ onProgressChange, initialMode }: BoardProps) {
                   type="button"
                   className={`junqi-cell${isCamp(r, c) ? " camp" : ""}${isHeadquarters(r, c) ? " hq" : ""}${selected?.row === r && selected?.col === c ? " picked" : ""}`}
                   onClick={() => handleCell(r, c)}
-                  aria-label={`${r}-${c}${cell?.rank ? ` ${cell.rank}` : cell ? " hidden" : ""}`}
+                  aria-label={`${r}-${c}${cell?.rank ? ` ${label(cell.rank)}` : cell ? ` ${t("junqi.hidden")}` : ""}`}
                 >
                   {cell ? (cell.rank ? label(cell.rank) : "？") : ""}
                 </button>
@@ -187,6 +187,7 @@ export function JunqiBoard({ onProgressChange, initialMode }: BoardProps) {
       </div>
       <BoardSidePanel
         session={session}
+        gameId="junqi"
         latinName={engine.latinName}
         name={engine.name}
         badge="12 × 5"

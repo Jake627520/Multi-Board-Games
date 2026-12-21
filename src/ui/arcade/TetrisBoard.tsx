@@ -143,7 +143,7 @@ export function TetrisBoard({ onProgressChange, initialMode }: BoardProps) {
     <ArcadeShell
       gameId="tetris"
       latin={locale === "en" ? "" : "Tetris"}
-      title={locale === "en" ? "Tetris" : "俄羅斯方塊"}
+      title={t("tetris.title")}
       status={status}
       scoreLabel={scoreLabel}
       stats={t("arcade.played", { plays: stats.plays, best })}

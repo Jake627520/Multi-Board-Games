@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 import type { GameId } from "../../core/game/types";
 import type { PluginManifest } from "../../core/plugin/manifest";
 import { isDailyChallengeGame } from "../../core/daily/challenge";
-import { useI18n } from "../../i18n";
+import { gameDescription, gameName, showsLatinSubtitle, useI18n, usesTraditionalChrome, type Locale } from "../../i18n";
 import type { GameMode } from "./GameModeSelector";
 
-function entryLabel(locale: "zh-Hant" | "en", zh: string, en: string) {
-  if (locale === "en") return <span className="mode-entry-en">{en}</span>;
+function entryLabel(locale: Locale, primary: string, secondary: string) {
+  if (!usesTraditionalChrome(locale)) return <span className="mode-entry-en">{primary}</span>;
   return (
     <>
-      <span className="mode-entry-zh">{zh}</span>
-      <span className="mode-entry-en">{en}</span>
+      <span className="mode-entry-zh">{primary}</span>
+      <span className="mode-entry-en">{secondary}</span>
     </>
   );
 }
@@ -202,7 +202,8 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
   const { t, locale } = useI18n();
   const found = lastGameId ? games.find((g) => g.id === lastGameId) ?? null : null;
   const lastGame = found && canResume(found.id) ? found : null;
-  const displayName = (game: PluginManifest) => (locale === "en" ? (game.latinName ?? game.name) : game.name);
+  const displayName = (game: PluginManifest) => gameName(game.id, locale, game);
+  const displayDescription = (game: PluginManifest) => gameDescription(game.id, locale, game);
 
   return (
     <section className="game-home" data-testid="game-home">
@@ -217,7 +218,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
             ▶
           </span>
           {t("home.resume", { name: displayName(lastGame) })}
-          {locale === "zh-Hant" && (
+          {usesTraditionalChrome(locale) && (
             <span className="resume-en"> / Resume {lastGame.latinName ?? lastGame.name}</span>
           )}
         </button>
@@ -225,7 +226,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
 
       <p className="home-lede">
         <span>{t("home.lede")}</span>
-        {locale === "zh-Hant" && (
+        {usesTraditionalChrome(locale) && (
           <span className="home-lede-en">
             Board games, puzzles, casual games, and arcade games. Choose one, or resume the last one.
           </span>
@@ -244,19 +245,19 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
               data-testid={`game-card-${game.id}`}
             >
               <Thumbnail gameId={game.id} />
-              {locale === "zh-Hant" && game.latinName && (
+              {showsLatinSubtitle(locale) && game.latinName && (
                 <span className="latin-name">{game.latinName}</span>
               )}
               <span className="card-name">{displayName(game)}</span>
-              {locale === "zh-Hant" && game.description && (
+              {usesTraditionalChrome(locale) && game.description && (
                 <div className="card-desc">
                   <p className="card-desc-zh">{game.description}</p>
                   {game.descriptionEn && <p className="card-desc-en">{game.descriptionEn}</p>}
                 </div>
               )}
-              {locale === "en" && game.descriptionEn && (
+              {!usesTraditionalChrome(locale) && displayDescription(game) && (
                 <div className="card-desc">
-                  <p className="card-desc-en">{game.descriptionEn}</p>
+                  <p className="card-desc-en">{displayDescription(game)}</p>
                 </div>
               )}
               <div className="card-foot">
@@ -269,7 +270,7 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                   type="button"
                   className="card-resume"
                   data-testid={`resume-game-${game.id}`}
-                  aria-label={`繼續未完成的${game.name} Resume`}
+                  aria-label={t("home.resumeAria", { name: displayName(game) })}
                   onClick={() => onSelectGame(game.id)}
                 >
                   {t("home.resumeCard")}
@@ -279,18 +280,28 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                 <div
                   className={`card-modes${game.capabilities.includes("localMultiplayer") ? "" : " single"}`}
                   role="group"
-                  aria-label={resumable ? `${game.name}：開新局` : `${game.name}：開始`}
+                  aria-label={resumable ? t("home.newAria", { name: displayName(game) }) : t("home.startAria", { name: displayName(game) })}
                 >
                   <button
                     type="button"
                     className="mode-entry"
                     data-testid={`play-solo-${game.id}`}
-                    aria-label={`開始 ${game.name} Play`}
+                    aria-label={t("home.playAria", { name: displayName(game) })}
                     onClick={() => onNewGame(game.id)}
                   >
                     {entryLabel(
                       locale,
-                      game.id === "wordle" ? "今日挑戰" : game.id === "memory" ? "單人" : "開始",
+                      usesTraditionalChrome(locale)
+                        ? game.id === "wordle"
+                          ? "今日挑戰"
+                          : game.id === "memory"
+                            ? "單人"
+                            : "開始"
+                        : game.id === "wordle"
+                          ? t("home.today")
+                          : game.id === "memory"
+                            ? t("home.solo")
+                            : t("home.play"),
                       game.id === "wordle" ? "Today" : game.id === "memory" ? "Solo" : "Play",
                     )}
                   </button>
@@ -299,10 +310,10 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       type="button"
                       className="mode-entry"
                       data-testid={`play-pvp-${game.id}`}
-                      aria-label={`雙人 ${game.name} Two Players`}
+                      aria-label={t("home.twoAria", { name: displayName(game) })}
                       onClick={() => onNewGame(game.id, "pvp")}
                     >
-                      {entryLabel(locale, "雙人", "Two Players")}
+                      {entryLabel(locale, usesTraditionalChrome(locale) ? "雙人" : t("home.two"), "Two Players")}
                     </button>
                   )}
                 </div>
@@ -314,17 +325,17 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       : ""
                   }`}
                   role="group"
-                  aria-label={resumable ? `${game.name}：開新局` : `${game.name}：開始`}
+                  aria-label={resumable ? t("home.newAria", { name: displayName(game) }) : t("home.startAria", { name: displayName(game) })}
                 >
                   {game.capabilities.includes("singlePlayer") && (
                     <button
                       type="button"
                       className="mode-entry"
                       data-testid={`play-solo-${game.id}`}
-                      aria-label={`開始 ${game.name} Play`}
+                      aria-label={t("home.playAria", { name: displayName(game) })}
                       onClick={() => onNewGame(game.id)}
                     >
-                      {entryLabel(locale, "開始", "Play")}
+                      {entryLabel(locale, usesTraditionalChrome(locale) ? "開始" : t("home.play"), "Play")}
                     </button>
                   )}
                   {game.capabilities.includes("localMultiplayer") && (
@@ -332,10 +343,10 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       type="button"
                       className="mode-entry"
                       data-testid={`play-pvp-${game.id}`}
-                      aria-label={`雙人 ${game.name} Two Players`}
+                      aria-label={t("home.twoAria", { name: displayName(game) })}
                       onClick={() => onNewGame(game.id, "pvp")}
                     >
-                      {entryLabel(locale, "雙人", "Two Players")}
+                      {entryLabel(locale, usesTraditionalChrome(locale) ? "雙人" : t("home.two"), "Two Players")}
                     </button>
                   )}
                   {game.capabilities.includes("ai") && (
@@ -343,32 +354,32 @@ export function GameHome({ games, lastGameId, canResume, onSelectGame, onNewGame
                       type="button"
                       className="mode-entry"
                       data-testid={`play-pve-${game.id}`}
-                      aria-label={`對戰電腦 ${game.name} vs Computer`}
+                      aria-label={t("home.pveAria", { name: displayName(game) })}
                       onClick={() => onNewGame(game.id, "pve")}
                     >
-                      {entryLabel(locale, "對戰電腦", "vs Computer")}
+                      {entryLabel(locale, usesTraditionalChrome(locale) ? "對戰電腦" : t("home.pve"), "vs Computer")}
                     </button>
                   )}
                 </div>
               ) : (
-              <div className="card-modes" role="group" aria-label={resumable ? `${game.name}：開新局` : `${game.name}：選擇對手`}>
+              <div className="card-modes" role="group" aria-label={resumable ? t("home.newAria", { name: displayName(game) }) : t("home.chooseAria", { name: displayName(game) })}>
                 <button
                   type="button"
                   className="mode-entry"
                   data-testid={`play-pvp-${game.id}`}
-                  aria-label={`雙人對戰 ${game.name} Two Players`}
+                  aria-label={t("home.pvpAria", { name: displayName(game) })}
                   onClick={() => onNewGame(game.id, "pvp")}
                 >
-                  {entryLabel(locale, "👥 雙人對戰", "Two Players")}
+                  {entryLabel(locale, usesTraditionalChrome(locale) ? "👥 雙人對戰" : t("home.pvp"), "Two Players")}
                 </button>
                 <button
                   type="button"
                   className="mode-entry"
                   data-testid={`play-pve-${game.id}`}
-                  aria-label={`對戰電腦 ${game.name} vs Computer`}
+                  aria-label={t("home.pveAria", { name: displayName(game) })}
                   onClick={() => onNewGame(game.id, "pve")}
                 >
-                  {entryLabel(locale, "🤖 對戰電腦", "vs Computer")}
+                  {entryLabel(locale, usesTraditionalChrome(locale) ? "🤖 對戰電腦" : t("home.pve"), "vs Computer")}
                 </button>
               </div>
               )}

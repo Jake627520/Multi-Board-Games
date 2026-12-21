@@ -11,7 +11,7 @@ import type { BanqiMove, BanqiPlayer, BanqiState, BanqiViewState } from "../../g
 import type { PieceType } from "../../games/xiangqi/types";
 import type { Player } from "../../core/game/types";
 import type { BoardProps } from "../board-props";
-import { useI18n } from "../../i18n";
+import { useI18n, type MessageKey } from "../../i18n";
 import { confirmDiscardGame } from "../confirm-discard";
 import { loadSavedUi } from "../saved-ui";
 import { banqiMoveCells } from "../move-cells";
@@ -37,14 +37,14 @@ const LABELS: Record<BanqiPlayer, Record<PieceType, string>> = {
   },
 };
 
-const PIECE_EN: Record<PieceType, string> = {
-  general: "general",
-  advisor: "advisor",
-  elephant: "elephant",
-  chariot: "chariot",
-  horse: "horse",
-  cannon: "cannon",
-  soldier: "soldier",
+const PIECE_KEY: Record<PieceType, MessageKey> = {
+  general: "banqi.piece.general",
+  advisor: "banqi.piece.advisor",
+  elephant: "banqi.piece.elephant",
+  chariot: "banqi.piece.chariot",
+  horse: "banqi.piece.horse",
+  cannon: "banqi.piece.cannon",
+  soldier: "banqi.piece.soldier",
 };
 
 /**
@@ -260,9 +260,9 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
                   aria-label={`${r}-${c}${
                     piece
                       ? piece.isRevealed
-                        ? locale === "en"
-                          ? ` ${piece.player} ${PIECE_EN[piece.type]}`
-                          : ` ${LABELS[piece.player][piece.type]}`
+                        ? locale === "zh-Hant"
+                          ? ` ${LABELS[piece.player][piece.type]}`
+                          : ` ${piece.player} ${t(PIECE_KEY[piece.type])}`
                         : ` ${t("cell.hidden")}`
                       : ` ${t("cell.empty")}`
                   }`}
@@ -287,6 +287,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
 
       <BoardSidePanel
         session={session}
+        gameId="banqi"
         latinName={engine.latinName}
         name={engine.name}
         badge={t("badge.banqi")}
@@ -328,7 +329,7 @@ export function BanqiBoard({ onProgressChange, initialMode }: BoardProps) {
           </div>
         }
       >
-        {locale === "en" ? (
+        {locale !== "zh-Hant" ? (
           <div className="muted">
             <p>{t("banqi.rules")}</p>
           </div>
