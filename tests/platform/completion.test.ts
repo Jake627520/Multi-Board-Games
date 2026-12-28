@@ -44,5 +44,6 @@ describe("platform completion helpers", () => {
     expect(script).not.toContain("eval(");
     expect(script).toContain('caches.match("./index.html", { ignoreVary: true })');
     expect(script).toContain("content-encoding");
+    expect(script).not.toMatch(/access-control-allow-origin/i);
   });
 });

@@ -10,7 +10,6 @@ function stored(response) {
   headers.delete("content-encoding");
   headers.delete("content-length");
   headers.delete("vary");
-  headers.set("access-control-allow-origin", "*");
   return response.blob().then((body) => new Response(body, { status: 200, statusText: "OK", headers }));
 }
 
@@ -33,6 +32,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
+  if (new URL(request.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cached = await caches.match(request, { ignoreVary: true, ignoreSearch: true })
       || (request.mode === "navigate" ? await caches.match("./index.html", { ignoreVary: true }) : undefined);
